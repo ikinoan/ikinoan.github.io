@@ -181,6 +181,8 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
       <div class="row" style="flex-wrap:nowrap"><input type="range" id="sVoiceVol" min="0" max="1" step="0.05" style="flex:1"><button class="small" data-try="voice">試す</button></div>
       <label class="set" for="sBinVol">バイノーラルの大きさ</label>
       <div class="row" style="flex-wrap:nowrap"><input type="range" id="sBinVol" min="0.05" max="1" step="0.05" style="flex:1"><button class="small" id="sBinTry">試す</button></div>
+      <label class="set" for="sEnvVol">環境音の大きさ</label>
+      <div class="row" style="flex-wrap:nowrap"><input type="range" id="sEnvVol" min="0.05" max="1" step="0.05" style="flex:1"><button class="small" id="sEnvTry">試す</button></div>
       <label class="set" for="sVol">かね(合図の音)の大きさ</label>
       <div class="row" style="flex-wrap:nowrap"><input type="range" id="sVol" min="0" max="1" step="0.05" style="flex:1"><button class="small" data-try="startEnd">試す</button></div>
       <div class="toggle"><span>バイブで合図する<br><small class="note" style="margin:0">吸う=短く1回/止める=短く2回/吐く=長く1回</small></span><input type="checkbox" id="sVib"></div>
@@ -244,10 +246,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v62',APP_DATE='2026-12-12';
+const APP_VERSION='v63',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
-const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
+const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
 function loadState(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 let S=loadState();
 S.settings=Object.assign({},DEF_SET,S.settings||{});
@@ -501,6 +503,7 @@ function openSheet(id){
   <div id="shDesc"></div>
   <details open><summary>設定(秒数・回数)</summary>${stepperHTML(fields,vals)}
   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="small" id="shDefault">はじめの値に戻す</button><button class="small" id="shDetClose">閉じる</button></div></details>
+  ${p.type==='aware'||p.type==='geo'?envRow((S.envSel||{})[id]||'')+(p.type==='aware'?'<p class="note">声を文字にするときは、環境音もマイクに入ることがあります。小さめにしてください。</p>':''):''}
   <div class="total" id="shTotal"></div>${safety}
   <button class="fill bigbtn" id="shStart">始める</button>
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
@@ -511,7 +514,8 @@ function openSheet(id){
     if(p.type==='pattern')t='1回 '+(vals.in+vals.h1+vals.out+vals.h2)+'秒 ・ '+t+(id==='coh'?' ・ 1分に約'+(Math.round(600/(vals.in+vals.out))/10)+'回':'');
     document.getElementById('shTotal').textContent=t;};
   bindSteppers(fields,vals,()=>upd(true));upd(false);
-  document.getElementById('shClose').onclick=()=>{closeSheet();try{renderList();renderRec();}catch(e){}};
+  const envOff=document.getElementById('envSel')?bindEnvRow('envSel',v=>{S.envSel=S.envSel||{};S.envSel[id]=v;save();}):()=>{};
+  document.getElementById('shClose').onclick=()=>{envOff();closeSheet();try{renderList();renderRec();}catch(e){}};
   document.getElementById('shDetClose').onclick=()=>sheetIn.querySelector('details').open=false;
   document.getElementById('shDefault').onclick=()=>{delete S.params[id];save();openSheet(id);};
   const startBtn=document.getElementById('shStart');
@@ -519,7 +523,7 @@ function openSheet(id){
   if(chk)chk.onchange=()=>{if(chk.checked){startBtn.textContent='始める';chk.closest('.safety').style.outline='';}};
   startBtn.onclick=()=>{
     if(chk&&!chk.checked){const box=chk.closest('.safety');box.style.outline='3px solid var(--shu)';box.scrollIntoView({behavior:'smooth',block:'center'});startBtn.textContent='「座るか、横になっています」に印を付けてください';return;}
-    closeSheet();audio();
+    envOff();closeSheet();audio();ENV_NEXT=(p.type==='aware'||p.type==='geo')?((S.envSel||{})[id]||''):'';
     if(p.type==='pattern')startPattern(p.name,vals,p.anim);
     else if(p.type==='count')startCount(p.name,vals);
     else if(p.type==='wimhof')startWimHof(p.name,vals);
@@ -581,11 +585,34 @@ async function keepAwake(on){
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!R.done)keepAwake(true);});
+/* ========== 環境音(自然の音などを、くり返し流す) ========== */
+const ENV_LIST=[['rain','雨'],['sea','海'],['furin','自然の中の風鈴'],['campfire','たき火(川・鳥・虫)'],['danro','暖炉'],['koorogi','コオロギ'],['higurashi','ひぐらし'],['semi','蝉'],['crystal','クリスタルボウル'],['singing','シンギングボウル']];
+function envName(id){const x=ENV_LIST.find(a=>a[0]===id);return x?x[1]:'';}
+function envOpts(v){return '<option value="">なし</option>'+ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');}
+const ENV={on:false,els:{},x:1,
+  gainOf(){return S.settings.envVol*1.5;},
+  start(id){if(!id)return;const ac=audio();if(!ac)return;this.stop(true);
+    try{let o=this.els[id];if(!o){const el=new Audio('env-'+id+'.mp3');el.loop=true;el.preload='auto';const src=ac.createMediaElementSource(el);const g=ac.createGain();g.gain.value=0;src.connect(g);g.connect(ac.destination);o=this.els[id]={el,g};}
+      const t=ac.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(0,t);o.g.gain.linearRampToValueAtTime(this.gainOf(),t+3);
+      o.el.currentTime=0;const pr=o.el.play();if(pr&&pr.catch)pr.catch(()=>{});this.cur=o;this.id=id;this.on=true;this.x=1;}catch(e){}},
+  level(x,sec){if(!this.on)return;if(x!=null)this.x=x;const t=AC.currentTime,g=this.cur.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(this.gainOf()*this.x,t+(sec||0.5));},
+  stop(now){if(!this.on)return;this.on=false;const o=this.cur;
+    try{const t=AC.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+(now?0.05:1.5));}catch(e){}
+    setTimeout(()=>{if(this.cur!==o||!this.on)try{o.el.pause();}catch(e){}},now?120:1700);}
+};
+let ENV_NEXT=''; // 次に始める練習で流す環境音
+function envRow(v,id){return `<label class="set" for="${id||'envSel'}">環境音<small class="note" style="margin:0 0 0 6px">大きさは設定の画面で</small></label>
+  <div class="row" style="flex-wrap:nowrap"><select id="${id||'envSel'}" style="flex:1">${envOpts(v)}</select><button class="small" id="${id||'envSel'}Try">試す</button></div>`;}
+function bindEnvRow(id,onChange){const s=document.getElementById(id||'envSel'),b=document.getElementById((id||'envSel')+'Try');
+  const reset=()=>{b.textContent='試す';delete b.dataset.on;};
+  b.onclick=()=>{if(b.dataset.on){ENV.stop();reset();return;}if(!s.value)return;ENV.start(s.value);b.dataset.on=1;b.textContent='止める';};
+  s.onchange=()=>{onChange&&onChange(s.value);if(b.dataset.on){if(s.value)ENV.start(s.value);else{ENV.stop();reset();}}};
+  return ()=>{if(b.dataset.on){ENV.stop(true);reset();}};}
 function openRun(name,runner){
   document.getElementById('runName').textContent=name;
   extraEl.innerHTML='';phaseEl.textContent='';phaseEl.classList.remove('done','long');subEl.textContent='';infoEl.textContent='';
   runEl.hidden=false;fitCanvas();
-  R=runner;R.name=name;R.done=false;
+  R=runner;R.name=name;R.done=false;R.env=runner.env!=null?runner.env:ENV_NEXT;ENV_NEXT='';ENV.stop(true);
   document.getElementById('btnPause').textContent='一時停止';
   document.getElementById('btnPause').disabled=false;
   document.getElementById('btnStop').textContent='終わる';
@@ -595,7 +622,7 @@ function openRun(name,runner){
     const el=clock.el();
     if(!R.done){
       if(el<0&&!R.noPrep){phaseEl.textContent='はじめます';subEl.textContent=String(Math.ceil(-el));if(R.prepDraw)R.prepDraw(W,H);else drawCircle(W,H,0.45,0.3);}
-      else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();R.onStart&&R.onStart();}R.tick(el,W,H);}
+      else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();if(R.env)ENV.start(R.env);R.onStart&&R.onStart();}R.tick(el,W,H);}
     }else if(R.finalDraw)R.finalDraw(W,H);
     raf=requestAnimationFrame(loop);};
   raf=requestAnimationFrame(loop);
@@ -603,7 +630,7 @@ function openRun(name,runner){
 function finish(resultHTML){
   if(!R||R.done)return;
   let logE=null;try{if(R.started)logE=logPractice(R.name,clock.el());}catch(e){}
-  R.done=true;R.cleanup&&R.cleanup();
+  R.done=true;R.cleanup&&R.cleanup();ENV.stop();
   if(!R.quietEnd){playStartEnd();cue('done');}keepAwake(false);
   phaseEl.textContent='おつかれさまでした';phaseEl.classList.add('done');subEl.textContent='';
   extraEl.innerHTML=resultHTML?`<div class="result">${resultHTML}</div>`:'';
@@ -614,7 +641,7 @@ function finish(resultHTML){
 }
 function closeRun(){
   try{document.getElementById('darkCover').hidden=true;}catch(e){}
-  if(R&&!R.done){R.cleanup&&R.cleanup();}
+  if(R&&!R.done){R.cleanup&&R.cleanup();}ENV.stop(true);
   R=null;cancelAnimationFrame(raf);runEl.hidden=true;keepAwake(false);
   try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
 }
@@ -624,8 +651,8 @@ document.getElementById('btnStop').onclick=()=>{
 };
 document.getElementById('btnPause').onclick=e=>{
   if(!R||R.done)return;
-  if(clock.paused){clock.resume();e.target.textContent='一時停止';R.onResume&&R.onResume();}
-  else{clock.pause();e.target.textContent='続ける';R.onPause&&R.onPause();}
+  if(clock.paused){clock.resume();e.target.textContent='一時停止';ENV.level(null,1);R.onResume&&R.onResume();}
+  else{clock.pause();e.target.textContent='続ける';if(ENV.on){const t=AC.currentTime,g=ENV.cur.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+0.5);}R.onPause&&R.onPause();}
 };
 
 /* ========== 絵(墨の筆致) ========== */
@@ -1352,6 +1379,7 @@ function openMedSheet(pid){
   </details>
   <div class="field"><span>残り時間を数字で出す<br><small class="note" style="margin:0">切ると、円の進み方だけで時間を表します</small></span><input type="checkbox" id="mDigital" ${c.digital?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="mDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+  ${envRow(c.env||'','mEnv')}
   <button class="fill bigbtn" id="mStart">始める</button>
   <label class="set" for="mName">この設定を保存する名前</label>
   <input type="text" id="mName" value="${pr?esc(pr.name):''}" placeholder="例:朝の10分">
@@ -1370,10 +1398,11 @@ function openMedSheet(pid){
     const o=document.getElementById('f_'+k);if(o&&k!=='min')o.textContent=v;show();});
   ['bin','bh1','bout','bh2'].forEach(k=>document.getElementById('f_'+k).textContent=c[k]);
   const read=()=>{c.intv=Number(document.getElementById('mIntv').value);c.intvSound=document.getElementById('mSnd').value;
-    c.breath=document.getElementById('mBreath').checked?1:0;c.dark=document.getElementById('mDark').checked?1:0;c.digital=document.getElementById('mDigital').checked?1:0;return Object.assign({},c);};
+    c.breath=document.getElementById('mBreath').checked?1:0;c.dark=document.getElementById('mDark').checked?1:0;c.digital=document.getElementById('mDigital').checked?1:0;c.env=document.getElementById('mEnv').value;return Object.assign({},c);};
   document.getElementById('mTry').onclick=()=>{audio();(SOUNDS[document.getElementById('mSnd').value]||SOUNDS.rin).play();};
-  document.getElementById('shClose').onclick=closeSheet;
-  document.getElementById('mStart').onclick=()=>{const cfg=read();if(!pr){S.params.med=cfg;save();}closeSheet();audio();startMed(pr?pr.name:'タイマー瞑想',cfg);};
+  const envOff=bindEnvRow('mEnv');
+  document.getElementById('shClose').onclick=()=>{envOff();closeSheet();};
+  document.getElementById('mStart').onclick=()=>{envOff();const cfg=read();if(!pr){S.params.med=cfg;save();}closeSheet();audio();startMed(pr?pr.name:'タイマー瞑想',cfg);};
   document.getElementById('mSave').onclick=()=>{const cfg=read();const nm=document.getElementById('mName').value.trim()||(cfg.min?cfg.min+'分の瞑想':'無制限の瞑想');
     if(pr){pr.name=nm;pr.cfg=cfg;}else S.medPresets.push({id:'m'+Date.now(),name:nm,cfg});save();renderList();closeSheet();};
   const dl=document.getElementById('mDel');if(dl)dl.onclick=()=>{if(confirmInline(dl)){S.medPresets=S.medPresets.filter(x=>x.id!==pr.id);save();renderList();closeSheet();}};
@@ -1388,7 +1417,61 @@ function renderBinOnly(){const box=document.getElementById('binOnly');if(!box)re
   <p>左右の耳に少し違う高さの音を流します。声や呼吸の案内、始まりと終わりの音はなく、この音だけを聞きます。</p>
   <div class="row" style="margin-top:8px"><button class="fill" id="boStart">始める</button><button id="boEdit">設定</button></div></div>`;
   document.getElementById('boStart').onclick=()=>{audio();startBinOnly(Object.assign({},boCfg()));};
-  document.getElementById('boEdit').onclick=openBinOnlySheet;}
+  document.getElementById('boEdit').onclick=openBinOnlySheet;
+  const e=eoCfg();
+  box.insertAdjacentHTML('beforeend',`<div class="card"><h3>環境音</h3><div class="meta">${e.min}分 ・ ${envName(e.id)}${e.fade?' ・ だんだん小さく':''}</div>
+  <p>雨や海、たき火などの音を流します。始まりと終わりの音はなく、この音だけを聞きます。</p>
+  <div class="row" style="margin-top:8px"><button class="fill" id="eoStart">始める</button><button id="eoEdit">設定</button></div></div>`);
+  document.getElementById('eoStart').onclick=()=>{audio();startEnvOnly(Object.assign({},eoCfg()));};
+  document.getElementById('eoEdit').onclick=openEnvOnlySheet;}
+function eoCfg(){return S.envOnly=Object.assign({id:'rain',min:30,fade:0,dark:0},S.envOnly||{});}
+function openEnvOnlySheet(){const c=eoCfg();
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>環境音</h2>
+  <label class="set" for="eoSel">流す音</label>
+  <div class="row" style="flex-wrap:nowrap"><select id="eoSel" style="flex:1">${ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===c.id?'selected':''}>${l}</option>`).join('')}</select><button class="small" id="eoSelTry">試す</button></div>
+  <label class="set">聞く時間</label>
+  <div class="chips" id="eoChips">${BO_MIN.map(m=>`<button data-em="${m}">${m}分</button>`).join('')}<button data-em="free">自由</button></div>
+  <div class="field" id="eoFree"><span>自由に決める(1〜120分)</span><span class="row" style="gap:6px;align-items:center"><input type="number" id="eoMin" min="1" max="120" step="1" value="${c.min}" style="width:5em;font-size:18px;padding:4px 6px">分</span></div>
+  <label class="set" for="eoVol">環境音の大きさ<small class="note" style="margin:0 0 0 6px">設定の画面と同じ</small></label><input type="range" id="eoVol" min="0.05" max="1" step="0.05" value="${S.settings.envVol}" style="width:100%;accent-color:var(--ink)">
+  <h3 style="margin:16px 0 4px">眠る前に使うとき</h3>
+  <label class="set" for="eoFade">音をだんだん小さくする</label><select id="eoFade">${BO_FADE.map(([k,l])=>`<option value="${k}" ${k===c.fade?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="eoDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+  <button class="fill bigbtn" id="eoGo">始める</button>
+  <p class="note">設定は覚えておきます。</p>`;
+  const $=i=>document.getElementById(i);let free=!BO_MIN.includes(c.min);
+  const showChips=()=>{sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.classList.toggle('on',b.dataset.em==='free'?free:(!free&&Number(b.dataset.em)===c.min)));$('eoFree').style.display=free?'':'none';};
+  sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.onclick=()=>{if(b.dataset.em==='free'){free=true;$('eoMin').value=c.min;}else{free=false;c.min=Number(b.dataset.em);}showChips();});
+  const envOff=bindEnvRow('eoSel');
+  $('eoVol').oninput=()=>{S.settings.envVol=Number($('eoVol').value);ENV.level(null,0.3);};
+  const read=()=>{if(free){let v=Math.round(Number($('eoMin').value)||c.min);c.min=Math.min(120,Math.max(1,v));}
+    c.id=$('eoSel').value;c.fade=Number($('eoFade').value);c.dark=$('eoDark').checked?1:0;S.settings.envVol=Number($('eoVol').value);return c;};
+  showChips();
+  const done=()=>{envOff();read();save();renderBinOnly();closeSheet();};
+  $('shClose').onclick=done;
+  $('eoGo').onclick=()=>{done();audio();startEnvOnly(Object.assign({},c));};
+  sheet.hidden=false;sheetIn.scrollTop=0;
+}
+function startEnvOnly(cfg){
+  const T=cfg.min*60,dark=document.getElementById('darkCover');let lastS=-1,darkT=null;
+  const FL=cfg.fade===-1?T:Math.min(T,(cfg.fade||0)*60);
+  const r={env:cfg.id,silentStart:true,quietEnd:true,
+    onStart(){if(cfg.dark)darkT=clock.el()+3;},
+    tap(){dark.hidden=!dark.hidden;darkT=null;},
+    tick(el,W,H){
+      if(el>=T){r.end();return;}
+      if(darkT!=null&&el>=darkT){dark.hidden=false;darkT=null;}
+      const s=Math.floor(el);if(s!==lastS){lastS=s;if(FL&&el>=T-FL)ENV.level(Math.max(0,(T-el-1)/FL),1);}
+      const tm=mmss(T-el);document.getElementById('darkTime').textContent=tm;
+      drawEnso(W,H,el/T,0.45,tm);phaseEl.textContent='音を聞く';subEl.textContent='残り '+tm;infoEl.textContent=envName(cfg.id);
+    },
+    onResume(){lastS=-1;},
+    end(){dark.hidden=true;finish(`${fmtMin(Math.min(Math.round(clock.el()),T))} 聞きました`);},
+    cleanup(){dark.hidden=true;},
+    summary(){dark.hidden=true;return `${fmtMin(Math.round(Math.min(clock.el(),T)))} 聞きました`;}
+  };
+  openRun('環境音 '+envName(cfg.id),r);
+}
 function openBinOnlySheet(){const c=boCfg();
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>バイノーラルビート</h2>
@@ -1445,7 +1528,7 @@ function startMed(name,cfg){
   const ph=[['in',cfg.bin],['h1',cfg.bh1],['out',cfg.bout],['h2',cfg.bh2]].filter(x=>x[1]>0),L=ph.reduce((a,b)=>a+b[1],0);
   let lastBell=0,lastPh='',darkT=null,logged=false;
   const r={
-    prep:cfg.prep,
+    prep:cfg.prep,env:cfg.env||'',
     onStart(){if(cfg.dark)darkT=clock.el()+3;},
     tap(){dark.hidden=!dark.hidden;darkT=null;},
     tick(el,W,H){
@@ -1532,6 +1615,7 @@ function openGMSheet(id){
   ${sc.sleep?'<p class="note">途中で眠ってもかまいません。終わりの鐘は鳴らさず、声のあと'+sc.fade+'分かけてバイノーラルの音を小さくして止めます。</p>':''}
   <div class="field"><span>バイノーラルビートを重ねる<br><small class="note" style="margin:0" id="gBinDesc"></small></span><input type="checkbox" id="gBin" ${c.bin?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <details><summary>バイノーラルの細かい設定</summary><div id="gOpt">${gmOptHTML(c)}</div></details>
+  ${envRow(c.env||'','gEnv')}
   ${sc.heart?'<div class="field"><span>心臓の言葉を飛ばす<br><small class="note" style="margin:0">「心臓が、静かに、規則正しく打っている。」を読まずに進みます。心臓や血圧の病気がある人向け</small></span><input type="checkbox" id="gHeart" '+(c.noHeart?'checked':'')+' style="width:26px;height:26px;accent-color:var(--ink)"></div>':''}
   <div class="field"><span>案内の言葉を文字でも出す</span><input type="checkbox" id="gText" ${c.text?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="gDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
@@ -1539,14 +1623,15 @@ function openGMSheet(id){
   <p class="note">イヤホンなしでも、うなりは聞こえます。設定はこの台本ごとに覚えます。</p>`;
   const $=i=>document.getElementById(i);let trying=false;
   const read=()=>{c.bin=$('gBin').checked?1:0;c.car=Number($('gCar').value);c.b0=Number($('gB0').value);c.b1=Number($('gB1').value);c.ramp=Number($('gRamp').value);S.settings.binVol=Number($('gVol').value);
-    c.text=$('gText').checked?1:0;c.dark=$('gDark').checked?1:0;if($('gHeart'))c.noHeart=$('gHeart').checked?1:0;$('gBinDesc').textContent=gmBinDesc(c);return c;};
+    c.text=$('gText').checked?1:0;c.dark=$('gDark').checked?1:0;c.env=$('gEnv').value;if($('gHeart'))c.noHeart=$('gHeart').checked?1:0;$('gBinDesc').textContent=gmBinDesc(c);return c;};
   const bind=()=>{['gCar','gB0','gB1','gRamp','gVol','gBin'].forEach(k=>$(k).onchange=$(k).oninput=()=>{read();if(trying&&BIN.on){BIN.car=c.car;BIN.vol=S.settings.binVol;BIN.beat(c.b0);BIN.level(1,0.3);}});
     $('gTry').onclick=()=>{read();if(trying){BIN.stop();trying=false;$('gTry').textContent='試しに鳴らす';}else{BIN.start(c.car,c.b0,S.settings.binVol);trying=true;$('gTry').textContent='止める';}};
     $('gDef').onclick=()=>{BIN.stop(true);trying=false;Object.assign(c,{car:sc.bin.car,b0:sc.bin.b0,b1:sc.bin.b1,ramp:sc.bin.ramp});$('gOpt').innerHTML=gmOptHTML(c);bind();read();};};
   bind();read();
   const save2=()=>{S.gm[sc.id]=Object.assign({},read());save();};
-  $('shClose').onclick=()=>{BIN.stop(true);save2();renderList();closeSheet();};
-  $('gStart').onclick=()=>{BIN.stop(true);save2();renderList();closeSheet();audio();startGM(sc,Object.assign({},c));};
+  const envOff=bindEnvRow('gEnv',()=>read());
+  $('shClose').onclick=()=>{envOff();BIN.stop(true);save2();renderList();closeSheet();};
+  $('gStart').onclick=()=>{envOff();BIN.stop(true);save2();renderList();closeSheet();audio();startGM(sc,Object.assign({},c));};
   sheet.hidden=false;sheetIn.scrollTop=0;
 }
 /* 誘導瞑想の挿し絵(行の始まりの文字で場面を決める) */
@@ -1595,7 +1680,7 @@ function startGM(sc,cfg){
     if(k+1<L.length)loadBuf(k+1).catch(()=>{});
   }
   const r={
-    prep:5,silentStart:!!sc.sleep,quietEnd:!!sc.sleep,
+    prep:5,silentStart:!!sc.sleep,quietEnd:!!sc.sleep,env:cfg.env||'',
     onStart(){if(cfg.bin)BIN.start(cfg.car,cfg.b0,S.settings.binVol);if(cfg.dark)darkT=clock.el()+3;},
     tap(){dark.hidden=!dark.hidden;darkT=null;},
     tick(el,W,H){
@@ -1604,7 +1689,7 @@ function startGM(sc,cfg){
       if(cfg.bin){const s=Math.floor(el);if(s!==lastB){lastB=s;const p=cfg.ramp?Math.min(1,el/(cfg.ramp*60)):1;BIN.beat(cfg.b0+(cfg.b1-cfg.b0)*(cfg.ramp?p:0));}}
       if(mode==='wait'&&el>=until){
         if(i+1<L.length){i++;play(i);}
-        else if(sc.sleep){mode='fade';fadeEnd=el+sc.fade*60;BIN.level(0,sc.fade*60);phaseEl.textContent='おやすみなさい';subEl.textContent='';}
+        else if(sc.sleep){mode='fade';fadeEnd=el+sc.fade*60;BIN.level(0,sc.fade*60);ENV.level(0,sc.fade*60);phaseEl.textContent='おやすみなさい';subEl.textContent='';}
         else{r.end();return;}
       }
       if(mode==='fade'&&el>=fadeEnd){r.end();return;}
@@ -1652,6 +1737,12 @@ function initSettings(){
   bt.onclick=()=>{clearTimeout(binTry);if(BIN.on&&bt.dataset.on){BIN.stop();delete bt.dataset.on;bt.textContent='試す';return;}
     BIN.start(136.1,10,S.settings.binVol);bt.dataset.on=1;bt.textContent='止める';
     binTry=setTimeout(()=>{if(bt.dataset.on){BIN.stop();delete bt.dataset.on;bt.textContent='試す';}},6000);};
+  const ev=document.getElementById('sEnvVol'),et=document.getElementById('sEnvTry');let envTry=null;
+  ev.value=S.settings.envVol;
+  ev.oninput=()=>{S.settings.envVol=Number(ev.value);save();ENV.level(1,0.3);};
+  et.onclick=()=>{clearTimeout(envTry);if(ENV.on&&et.dataset.on){ENV.stop();delete et.dataset.on;et.textContent='試す';return;}
+    ENV.start('rain');et.dataset.on=1;et.textContent='止める';
+    envTry=setTimeout(()=>{if(et.dataset.on){ENV.stop();delete et.dataset.on;et.textContent='試す';}},8000);};
   vib.onchange=()=>{S.settings.vib=vib.checked;save();};
   wk.onchange=()=>{S.settings.wake=wk.checked;save();};
   const rb=document.getElementById('btnReset');
