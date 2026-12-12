@@ -246,7 +246,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v63',APP_DATE='2026-12-12';
+const APP_VERSION='v64',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -503,7 +503,7 @@ function openSheet(id){
   <div id="shDesc"></div>
   <details open><summary>設定(秒数・回数)</summary>${stepperHTML(fields,vals)}
   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="small" id="shDefault">はじめの値に戻す</button><button class="small" id="shDetClose">閉じる</button></div></details>
-  ${p.type==='aware'||p.type==='geo'?envRow((S.envSel||{})[id]||'')+(p.type==='aware'?'<p class="note">声を文字にするときは、環境音もマイクに入ることがあります。小さめにしてください。</p>':''):''}
+  ${p.type==='aware'||p.type==='geo'||p.type==='wimhof'?envRow((S.envSel||{})[id]||'')+(p.type==='aware'?'<p class="note">声を文字にするときは、環境音もマイクに入ることがあります。小さめにしてください。</p>':''):''}
   <div class="total" id="shTotal"></div>${safety}
   <button class="fill bigbtn" id="shStart">始める</button>
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
@@ -523,7 +523,7 @@ function openSheet(id){
   if(chk)chk.onchange=()=>{if(chk.checked){startBtn.textContent='始める';chk.closest('.safety').style.outline='';}};
   startBtn.onclick=()=>{
     if(chk&&!chk.checked){const box=chk.closest('.safety');box.style.outline='3px solid var(--shu)';box.scrollIntoView({behavior:'smooth',block:'center'});startBtn.textContent='「座るか、横になっています」に印を付けてください';return;}
-    envOff();closeSheet();audio();ENV_NEXT=(p.type==='aware'||p.type==='geo')?((S.envSel||{})[id]||''):'';
+    envOff();closeSheet();audio();ENV_NEXT=(p.type==='aware'||p.type==='geo'||p.type==='wimhof')?((S.envSel||{})[id]||''):'';
     if(p.type==='pattern')startPattern(p.name,vals,p.anim);
     else if(p.type==='count')startCount(p.name,vals);
     else if(p.type==='wimhof')startWimHof(p.name,vals);
