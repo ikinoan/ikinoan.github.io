@@ -246,7 +246,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v67',APP_DATE='2026-12-12';
+const APP_VERSION='v68',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -800,16 +800,28 @@ runEl.addEventListener('pointerdown',e=>{
 /* ========== 3) ヴィム・ホフ法(応用型) ========== */
 const IN_T=8.5; // 回復の息止めで吸う秒数(残りが止める秒数)
 /* ヴィム・ホフ法の声(Lora)。ふつうの声と、やさしく伸ばした声を使い分ける */
-const whAud={};let whTok=0;
+/* ヴィム・ホフ法の声(Lora)。誘導瞑想と同じ Web Audio のしくみで鳴らす(スマホで声が抜けないように、始める前に全部読み込む) */
+const WH_KEYS=['intro','suu','hai','suu3','hai3','ookiku','hakikiru','tome3','tap','ein2','shibaraku','modosu'];
+const whBuf={};let whTok=0,whSrc=null;
+function whLoad(k){const ac=audio();if(!ac)return Promise.reject();
+  if(!whBuf[k])whBuf[k]=fetch('wh-'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+    .then(ab=>new Promise((ok,ng)=>{const pr=ac.decodeAudioData(ab,ok,ng);if(pr&&pr.then)pr.then(ok,ng);}))
+    .catch(e=>{delete whBuf[k];throw e;});
+  return whBuf[k];}
+function whPreload(){WH_KEYS.forEach(k=>whLoad(k).catch(()=>{}));}
 function whOn(){return S.settings.voice&&!(R&&R.noVoice);}
 function whSay(k,next){
-  if(!whOn())return false;const tok=++whTok;
-  try{let a=whAud[k];if(!a){a=whAud[k]=new Audio('wh-'+k+'.mp3');a.preload='auto';}
-    a.pause();a.currentTime=0;a.volume=S.settings.voiceVol;
-    a.onended=next?()=>{if(tok===whTok&&R)whSay(next);}:null;
-    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;}catch(e){return false;}
-}
+  if(!whOn())return false;const tok=++whTok;const myR=R;
+  whLoad(k).then(buf=>{if(tok!==whTok||R!==myR||!R||R.done)return;const ac=audio();
+    try{if(whSrc)whSrc.stop();}catch(e){}
+    const g=ac.createGain();g.gain.value=S.settings.voiceVol;g.connect(ac.destination);
+    const src=ac.createBufferSource();src.buffer=buf;src.connect(g);whSrc=src;
+    src.onended=()=>{if(whSrc===src)whSrc=null;if(next&&tok===whTok&&R===myR&&R&&!R.done)whSay(next);};
+    src.start();}).catch(()=>{});
+  return true;}
+function whStop(){whTok++;try{if(whSrc)whSrc.stop();}catch(e){}whSrc=null;}
 function startWimHof(name,cfg){
+  whPreload();
   let st=whOn()?'intro':'breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false,tapSaid=false,introSaid=false;const holds=[];
   const go=(s,el)=>{st=s;t0=el;};
   const r={
@@ -856,6 +868,7 @@ function startWimHof(name,cfg){
         if(t>=3){go('breathe',el);}
       }
     },
+    cleanup(){whStop();},
     done2(){
       const rec={d:todayStr(),holds:holds.slice()};S.whHist.unshift(rec);S.whHist=S.whHist.slice(0,30);save();
       finish(resultTable());
