@@ -246,7 +246,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v66',APP_DATE='2026-12-12';
+const APP_VERSION='v67',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -828,7 +828,7 @@ function startWimHof(name,cfg){
         const last=b===cfg.breaths-1,last2=b===cfg.breaths-2;
         if(b!==lastB){lastB=b;halfB=false;if(!whSay(last?'ookiku':last2?'suu3':'suu'))cue('tick');}
         if(!halfB&&!inh){halfB=true;whSay(last?'hakikiru':last2?'hai3':'hai');}
-        phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
+        phaseEl.textContent=last?(inh?'大きく吸って':'吐き切って'):(inh?'吸って':'吐いて');
         subEl.textContent=`${b+1} / ${cfg.breaths}`;
         drawCircle(W,H,inh?0.45+0.55*ease(p):1-0.55*ease(p),1,String(b+1));
       }else if(st==='retain'){
@@ -1434,7 +1434,7 @@ function renderBinOnly(){const box=document.getElementById('binOnly');if(!box)re
   <div class="row" style="margin-top:8px"><button class="fill" id="eoStart">始める</button><button id="eoEdit">設定</button></div></div>`);
   document.getElementById('eoStart').onclick=()=>{audio();startEnvOnly(Object.assign({},eoCfg()));};
   document.getElementById('eoEdit').onclick=openEnvOnlySheet;}
-function eoCfg(){return S.envOnly=Object.assign({id:'rain',min:30,fade:0,dark:0},S.envOnly||{});}
+function eoCfg(){return S.envOnly=Object.assign({id:'sea',min:30,fade:0,dark:0},S.envOnly||{});}
 function openEnvOnlySheet(){const c=eoCfg();
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>環境音</h2>
@@ -1751,7 +1751,7 @@ function initSettings(){
   ev.value=S.settings.envVol;
   ev.oninput=()=>{S.settings.envVol=Number(ev.value);save();ENV.level(1,0.3);};
   et.onclick=()=>{clearTimeout(envTry);if(ENV.on&&et.dataset.on){ENV.stop();delete et.dataset.on;et.textContent='試す';return;}
-    ENV.start('rain');et.dataset.on=1;et.textContent='止める';
+    ENV.start('sea');et.dataset.on=1;et.textContent='止める';
     envTry=setTimeout(()=>{if(et.dataset.on){ENV.stop();delete et.dataset.on;et.textContent='試す';}},8000);};
   vib.onchange=()=>{S.settings.vib=vib.checked;save();};
   wk.onchange=()=>{S.settings.wake=wk.checked;save();};
