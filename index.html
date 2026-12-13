@@ -246,7 +246,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v65',APP_DATE='2026-12-12';
+const APP_VERSION='v66',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -810,24 +810,30 @@ function whSay(k,next){
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;}catch(e){return false;}
 }
 function startWimHof(name,cfg){
-  let st='breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false;const holds=[];
+  let st=whOn()?'intro':'breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false,tapSaid=false,introSaid=false;const holds=[];
   const go=(s,el)=>{st=s;t0=el;};
   const r={
     onStart(){t0=0;},
     tick(el,W,H){
       const t=el-t0;infoEl.textContent=`${round} / ${cfg.rounds} 回目`;
-      if(st==='breathe'){
+      if(st==='intro'){ // 最初に「これからリズミカルな呼吸をします」
+        if(!introSaid){introSaid=true;whSay('intro');}
+        phaseEl.textContent='これから リズミカルな呼吸をします';subEl.textContent='';drawCircle(W,H,0.45,0.6);
+        if(t>=3.2)go('breathe',el);
+      }else if(st==='breathe'){
         const cyc=cfg.inT+cfg.outT,b=Math.floor(t/cyc),w=t%cyc,inh=w<cfg.inT,p=inh?w/cfg.inT:(w-cfg.inT)/cfg.outT;
-        if(b>=cfg.breaths){go('retain',el);tomeSaid=false;if(!whOn())cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
-          document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());if(!whSay('ein','ajiwau'))cue('in');extraEl.innerHTML='';};return;}
-        const last=b===cfg.breaths-1;
-        if(b!==lastB){lastB=b;halfB=false;if(!whSay(last?'suu2':'suu'))cue('tick');}
-        if(!halfB&&!inh){halfB=true;whSay(last?'hai2':'hai');}
+        if(b>=cfg.breaths){go('retain',el);tomeSaid=false;tapSaid=false;if(!whOn())cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
+          document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());if(!whSay('ein2'))cue('in');extraEl.innerHTML='';};return;}
+        // 最後の2回は声を変える: 最後の1つ前「吸って!」「吐いて!」、最後「大きく吸ってー!」「吐き切ってー!!」
+        const last=b===cfg.breaths-1,last2=b===cfg.breaths-2;
+        if(b!==lastB){lastB=b;halfB=false;if(!whSay(last?'ookiku':last2?'suu3':'suu'))cue('tick');}
+        if(!halfB&&!inh){halfB=true;whSay(last?'hakikiru':last2?'hai3':'hai');}
         phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
         subEl.textContent=`${b+1} / ${cfg.breaths}`;
         drawCircle(W,H,inh?0.45+0.55*ease(p):1-0.55*ease(p),1,String(b+1));
       }else if(st==='retain'){
-        if(!tomeSaid&&t>=0.9){tomeSaid=true;whSay('tome2');} // 最後の「はいて」のあとに「とめて」
+        if(!tomeSaid&&t>=0.9){tomeSaid=true;whSay('tome3');} // 吐き切ったあとに「止めて!」
+        if(!tapSaid&&t>=11.6){tapSaid=true;whSay('tap');} // 「止めて!」が終わって10秒後に「苦しくなったら…」
         phaseEl.textContent='吐いて 止める';subEl.textContent='楽にして、そのまま';
         drawEnso(W,H,1,0.35,mmss(t));
       }else if(st==='recoverIn'){
