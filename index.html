@@ -115,9 +115,9 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chips button{min-height:44px;min-width:56px;padding:4px 10px;font-size:15px}
 .chips button.on{background:var(--ink);color:var(--bg)}
-#darkCover{position:absolute;inset:0;background:#0d0c0a;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5d564b;font-size:14px;gap:10px}
+#darkCover{position:absolute;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2722;font-size:12px;gap:8px}
 #darkCover[hidden]{display:none}
-#darkCover b{font-family:var(--mincho);font-size:30px;color:#4a443b;font-weight:500}
+#darkCover b{font-family:var(--mincho);font-size:22px;color:#36312a;font-weight:500}
 .aitem time{font-size:12px;color:var(--sub);min-width:40px;padding-top:6px}
 </style>
 </head>
@@ -246,7 +246,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v64',APP_DATE='2026-12-12';
+const APP_VERSION='v65',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -608,7 +608,9 @@ function bindEnvRow(id,onChange){const s=document.getElementById(id||'envSel'),b
   b.onclick=()=>{if(b.dataset.on){ENV.stop();reset();return;}if(!s.value)return;ENV.start(s.value);b.dataset.on=1;b.textContent='止める';};
   s.onchange=()=>{onChange&&onChange(s.value);if(b.dataset.on){if(s.value)ENV.start(s.value);else{ENV.stop();reset();}}};
   return ()=>{if(b.dataset.on){ENV.stop(true);reset();}};}
+const darkEl=document.getElementById('darkCover');let darkTO=null;
 function openRun(name,runner){
+  clearTimeout(darkTO);
   document.getElementById('runName').textContent=name;
   extraEl.innerHTML='';phaseEl.textContent='';phaseEl.classList.remove('done','long');subEl.textContent='';infoEl.textContent='';
   runEl.hidden=false;fitCanvas();
@@ -624,7 +626,9 @@ function openRun(name,runner){
       if(el<0&&!R.noPrep){phaseEl.textContent='はじめます';subEl.textContent=String(Math.ceil(-el));if(R.prepDraw)R.prepDraw(W,H);else drawCircle(W,H,0.45,0.3);}
       else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();if(R.env)ENV.start(R.env);R.onStart&&R.onStart();}R.tick(el,W,H);}
     }else if(R.finalDraw)R.finalDraw(W,H);
-    raf=requestAnimationFrame(loop);};
+    // 画面を暗くしている間は、絵を描く回数を減らして電池を節約(1秒に約8回。時間の数え方と声の合図は変わらない)
+    if(!R.done&&!darkEl.hidden){clearTimeout(darkTO);darkTO=setTimeout(()=>{raf=requestAnimationFrame(loop);},125);}
+    else raf=requestAnimationFrame(loop);};
   raf=requestAnimationFrame(loop);
 }
 function finish(resultHTML){
@@ -642,7 +646,7 @@ function finish(resultHTML){
 function closeRun(){
   try{document.getElementById('darkCover').hidden=true;}catch(e){}
   if(R&&!R.done){R.cleanup&&R.cleanup();}ENV.stop(true);
-  R=null;cancelAnimationFrame(raf);runEl.hidden=true;keepAwake(false);
+  R=null;cancelAnimationFrame(raf);clearTimeout(darkTO);runEl.hidden=true;keepAwake(false);
   try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
 }
 document.getElementById('btnStop').onclick=()=>{
