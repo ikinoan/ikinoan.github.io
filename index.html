@@ -287,7 +287,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v85',APP_DATE='2026-12-15';
+const APP_VERSION='v86',APP_DATE='2026-12-15';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -490,9 +490,9 @@ function renderRec(){
     const pm=id=>{const r=HELP_ROWS.find(x=>x[0]===ROW[id]);return r?r[2]:'';};
     rec=rec.filter(id=>!ng(id)&&!TOP.includes(id)&&pm(id)==='○');
     const gmCard=id=>{const sc=GM.find(x=>x.id===id);if(!sc)return '';return `<div class="card"><h3>${esc(sc.title)}</h3><div class="meta">誘導瞑想 ・ 約${Math.round(gmSec(sc)/60)}分</div><p>${esc(sc.aim)}</p><button class="fill" data-gm="${sc.id}">開く</button></div>`;};
-    top='<p style="margin:4px 0 6px"><b>◎ パニック症状に特に合うワーク</b></p>'+TOP.map(id=>P[id]?practiceCard(id):gmCard(id)).join('')+(rec.length?'<p style="margin:14px 0 6px"><b>○ この時間帯のおすすめ</b></p>':'');
+    top='<p style="margin:4px 0 6px"><b>◎ 特におすすめ</b></p>'+TOP.map(id=>P[id]?practiceCard(id):gmCard(id)).join('')+(rec.length?'<p style="margin:14px 0 6px"><b>○ この時間帯のおすすめ</b></p>':'');
   }
-  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">パニック症状に合わせた表示です(禁忌ワークは出しません。設定のヘルプで切り替え)</small>':''}`;
+  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">設定に合わせたおすすめです(設定のヘルプで切り替え)</small>':''}`;
   document.getElementById('recList').innerHTML=top+rec.map(id=>practiceCard(id)).join('');
   renderCal();
 }
