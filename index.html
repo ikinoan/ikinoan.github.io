@@ -230,7 +230,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
         <button class="small" data-np="0" style="text-align:left">すべてのワークを表示する</button>
         <button class="small" data-np="1" style="text-align:left">パニック症状を発症したことがあるため、おすすめメニューに禁忌ワークを表示しない</button>
       </div>
-      <p class="note" style="margin:6px 0 0">禁忌ワーク:ヴィム・ホフ法、幾何学のワーク。表示しないを選ぶと「今」のおすすめに出なくなり、代わりの練習が出ます(呼吸法などの一覧からは選べます)。</p>
+      <p class="note" style="margin:6px 0 0">禁忌ワーク:ヴィム・ホフ法、幾何学のワーク。表示しないを選ぶと、「今」のおすすめには、早見表のパニックの欄が◎と○の練習だけが出ます(◎が先、○が後)。△と×は出ません(呼吸法などの一覧からは選べます)。</p>
+      <details style="margin-top:8px"><summary style="cursor:pointer">参考:パニックありのときの「今」の表示</summary>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.4;margin-top:6px"><tr><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">順</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">朝<br>5〜10時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">日中<br>10〜17時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">夕方<br>17〜21時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">夜<br>21〜5時</th></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">1 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">2 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">3 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">4 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">5 ○</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">(なし)</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">(なし)</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">ハミング瞑想</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">4-7-8呼吸</td></tr></table>
+      <p class="note" style="margin:6px 0 0">◎が先、○が後に並びます。○の段は、その時間帯のふだんのおすすめのうち、パニックの欄が○のものです。</p></details>
     </div>
     <h2>記録の保存</h2>
     <div class="card">
@@ -284,7 +287,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v81',APP_DATE='2026-12-15';
+const APP_VERSION='v85',APP_DATE='2026-12-15';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -478,14 +481,19 @@ function practiceCard(id,extra){
 }
 function renderRec(){
   const per=getPeriod();
-  let rec=per.rec;
+  let rec=per.rec,top='';
   if(S.settings.noPanic){
     const ng=id=>id==='wh'||(P[id]&&(P[id].type==='wimhof'||P[id].type==='geo'));
-    rec=rec.filter(id=>!ng(id));
-    for(const alt of ['coh','hand','box','p478'])if(rec.length<per.rec.length&&!rec.includes(alt))rec.push(alt);
+    const TOP=['coh','hand','s9','aware'];
+    // パニックの欄が ◎ か ○ のものだけ出す(早見表 HELP_ROWS から読む)。△・× と、表にないものは出さない
+    const ROW={coh:'コヒーレント呼吸',p478:'4-7-8呼吸',box:'ボックス呼吸',hum:'ハミング瞑想',hand:'「優しい手」の呼吸法',wh:'ヴィム・ホフ法',aware:'気づきのワーク',s9:'漸進的筋弛緩法',s6:'五感の瞑想'};
+    const pm=id=>{const r=HELP_ROWS.find(x=>x[0]===ROW[id]);return r?r[2]:'';};
+    rec=rec.filter(id=>!ng(id)&&!TOP.includes(id)&&pm(id)==='○');
+    const gmCard=id=>{const sc=GM.find(x=>x.id===id);if(!sc)return '';return `<div class="card"><h3>${esc(sc.title)}</h3><div class="meta">誘導瞑想 ・ 約${Math.round(gmSec(sc)/60)}分</div><p>${esc(sc.aim)}</p><button class="fill" data-gm="${sc.id}">開く</button></div>`;};
+    top='<p style="margin:4px 0 6px"><b>◎ パニック症状に特に合うワーク</b></p>'+TOP.map(id=>P[id]?practiceCard(id):gmCard(id)).join('')+(rec.length?'<p style="margin:14px 0 6px"><b>○ この時間帯のおすすめ</b></p>':'');
   }
-  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">禁忌ワークは表示していません(設定のヘルプで切り替え)</small>':''}`;
-  document.getElementById('recList').innerHTML=rec.map(id=>practiceCard(id)).join('');
+  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">パニック症状に合わせた表示です(禁忌ワークは出しません。設定のヘルプで切り替え)</small>':''}`;
+  document.getElementById('recList').innerHTML=top+rec.map(id=>practiceCard(id)).join('');
   renderCal();
 }
 function renderList(){
@@ -1052,25 +1060,26 @@ const HELP_ROWS=[
   ['SOS(パニック発作時)','○','◎','○','ー'],
   ['呼吸法'],
   ['コヒーレント呼吸','○','◎','◎','○'],
-  ['4-7-8呼吸','○','△','○','◎'],
+  ['4-7-8呼吸','○','○','○','◎'],
   ['ボックス呼吸','○','△','○','○'],
   ['ハミング瞑想','○','○','○','○'],
-  ['「優しい手」の呼吸法','○','○','○','○'],
+  ['「優しい手」の呼吸法','◎','◎','◎','◎'],
   ['ヴィム・ホフ法','△','×','×','×'],
   ['誘導瞑想'],
   ['呼吸のマインドフルネス・3分間の呼吸空間','○','○','◎','○'],
   ['ボディスキャン','○','△','○','◎'],
   ['流れる葉っぱ・空と天気(ACT)','○','○','◎','○'],
-  ['五感の瞑想・グラウンディングと光の柱','○','◎','○','○'],
+  ['五感の瞑想','○','○','○','○'],
+  ['グラウンディングと光の柱','○','△','○','○'],
   ['自律訓練法','○','○','◎','◎'],
   ['漸進的筋弛緩法','○','◎','◎','◎'],
   ['イメージを使った手放し','○','○','○','○'],
   ['EFT(基本)','ー','ー','ー','ー'],
   ['EFT(罪悪感・インナーチャイルド)','△','ー','ー','△'],
   ['そのほか'],
-  ['気づきのワーク','○','○','○','△'],
+  ['気づきのワーク','○','◎','○','△'],
   ['幾何学のワーク','ー','×','ー','ー'],
-  ['タイマー瞑想','○','○','○','○'],
+  ['タイマー瞑想','○','△','○','○'],
   ['バイノーラルビート','ー','ー','ー','ー'],
   ['環境音','ー','ー','○','○'],
 ];
