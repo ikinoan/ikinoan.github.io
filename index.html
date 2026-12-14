@@ -273,7 +273,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v74',APP_DATE='2026-12-12';
+const APP_VERSION='v75',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -873,6 +873,7 @@ function drawWords(W,H,words){ // 例の言葉を、中央に薄い文字で並�
     r.forEach((t,j)=>{ctx.fillText(t,x+ws[j]/2,y0+i*lh);x+=ws[j]+gap;});});
   ctx.fillStyle='rgba(36,56,77,0.32)';ctx.font=`500 ${Math.round(fs*0.75)}px sans-serif`;ctx.fillText('たとえば',W/2,y0-lh);
 }
+const SOS_END='もう大丈夫でしょうか?<br>もしもまた発作が起きたときには、このアプリの SOS ボタンを思い出してください。<br><small>症状別の早見表は、設定の画面のヘルプにあります。</small>';
 const SOS_NOTE='初めての強い胸の痛み、息ができない、意識が遠のく、などのときは、ためらわず119番へ。';
 function startSOS(){
   const IN=4,OUT=6,CYC=IN+OUT,BR=9; // 吸う4秒・吐く6秒(止めない)を9回。グラウンディングの長さは SOS_GROUND の4番目(見えるものだけ19秒、ほかは14秒)
@@ -911,9 +912,9 @@ function startSOS(){
         phaseEl.textContent='少し、落ち着いてきましたか?';subEl.textContent='もしまだのときは、もう少し続けましょう';drawCircle(W,H,0.5,0.4,'');
       }
     },
-    end(){sosSay('sos-end');finish('もう大丈夫でしょうか?<br>もしもまた発作が起きたときには、このアプリの SOS ボタンを思い出してください。<br><small>症状別の早見表は、設定の画面のヘルプにあります。</small>');phaseEl.textContent='おつかれさまでした';},
+    end(){sosSay('sos-end');finish(SOS_END);},
     cleanup(){setTimeout(sosStop,9000);},
-    summary(){return '';}
+    summary(){sosSay('sos-end');return SOS_END;} // 下の「終わる」で途中で終えたときも、終わりの声を流す
   };
   openRun('SOS',r);
 }
@@ -964,8 +965,7 @@ function openHelp(){
   ${HELP_ROWS.map(r=>r.length===1?`<tr class="grp"><td colspan="5">${r[0]}</td></tr>`:`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td>${mk(v)}</td>`).join('')}</tr>`).join('')}
   </tbody></table>
   <h3 style="margin:16px 0 6px">症状ごとの注意</h3>
-  ${HELP_NOTES.map(([h,t])=>`<details style="margin:6px 0"><summary><b>${h}</b></summary><p style="font-size:14px;line-height:1.8;margin:6px 0">${t}</p></details>`).join('')}
-  <p class="note">この表は、2026年12月時点で公開されている研究をもとに、Claude がまとめた目安です。人によって合う・合わないがあります。</p>`;
+  ${HELP_NOTES.map(([h,t])=>`<details style="margin:6px 0"><summary><b>${h}</b></summary><p style="font-size:14px;line-height:1.8;margin:6px 0">${t}</p></details>`).join('')}`;
   document.getElementById('shClose').onclick=closeSheet;sheet.hidden=false;sheetIn.scrollTop=0;
 }
 document.getElementById('btnHelp').onclick=openHelp;
