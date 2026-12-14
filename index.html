@@ -273,7 +273,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v73',APP_DATE='2026-12-12';
+const APP_VERSION='v74',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -857,6 +857,22 @@ const SOS_GROUND=[['見えるものを 5つ','心の中で名前を言ってみ�
   ['体が触れているものを 3つ','感じてみましょう。足の裏、背中、手。','sos-g3',14],
   ['におい・肌に触れる空気','においや、空気の温度を感じてみましょう。','sos-g2',14],
   ['口の中の感覚','口の中の感覚を、感じてみましょう。','sos-g1',14]];
+// グラウンディングのときに画面に薄く出す、見つけるものの例
+const SOS_EX=[['コップ','テーブル','椅子','テレビ','カレンダー','服','紙','冷蔵庫','時計','窓','カーテン','本'],
+  ['換気扇の音','車が走る音','テレビの音','洗濯機の音','時計の音','鳥の声','風の音','自分の呼吸'],
+  ['足の裏と床','お尻と椅子','背中','手のひら','服のやわらかさ','床の冷たさ'],
+  ['コーヒー','石けん','部屋のにおい','空気の冷たさ','あたたかさ','風'],
+  ['舌の位置','つば','歯の感じ','お茶の味','口の乾き']];
+function drawWords(W,H,words){ // 例の言葉を、中央に薄い文字で並べる(数字や円は出さない)
+  const fs=Math.max(15,Math.min(20,W/18));ctx.font=`500 ${fs}px "Shippori Mincho",serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const gap=fs*1.4,maxW=W*0.86,rows=[];let row=[],w=0;
+  words.forEach(x=>{const ww=ctx.measureText(x).width;if(row.length&&w+gap+ww>maxW){rows.push(row);row=[];w=0;}w+=(row.length?gap:0)+ww;row.push(x);});if(row.length)rows.push(row);
+  const lh=fs*2.1,y0=H/2-(rows.length-1)*lh/2;
+  ctx.fillStyle='rgba(36,56,77,0.38)';
+  rows.forEach((r,i)=>{const ws=r.map(x=>ctx.measureText(x).width),tot=ws.reduce((a,b)=>a+b,0)+gap*(r.length-1);let x=W/2-tot/2;
+    r.forEach((t,j)=>{ctx.fillText(t,x+ws[j]/2,y0+i*lh);x+=ws[j]+gap;});});
+  ctx.fillStyle='rgba(36,56,77,0.32)';ctx.font=`500 ${Math.round(fs*0.75)}px sans-serif`;ctx.fillText('たとえば',W/2,y0-lh);
+}
 const SOS_NOTE='初めての強い胸の痛み、息ができない、意識が遠のく、などのときは、ためらわず119番へ。';
 function startSOS(){
   const IN=4,OUT=6,CYC=IN+OUT,BR=9; // 吸う4秒・吐く6秒(止めない)を9回。グラウンディングの長さは SOS_GROUND の4番目(見えるものだけ19秒、ほかは14秒)
@@ -886,7 +902,7 @@ function startSOS(){
         if(i>=SOS_GROUND.length){go('check',el);return;}
         const g=SOS_GROUND[i];once('g'+i,()=>sosSay(g[2]));
         phaseEl.textContent=g[0];subEl.textContent=g[1];
-        drawCircle(W,H,0.55,0.45,String(5-i));
+        drawWords(W,H,SOS_EX[i]);
       }else if(st==='check'){
         once('v',()=>{sosSay('sos-check');
           extraEl.innerHTML=`<div class="sosBtns"><button class="fill" id="sosMore">もう少し続ける</button><button id="sosDone">落ち着いた。終わる</button></div><div class="sosNote">${SOS_NOTE}</div>`;
