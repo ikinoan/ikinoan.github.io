@@ -204,6 +204,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div class="card">
       <p style="margin:0 0 8px">設定・自分の型・記録は、<b>この端末のブラウザにだけ</b>保存されます。</p>
       <p class="note" style="margin:0 0 10px">ただし「気づきのワーク」で「話した言葉を文字にして保存」をオンにしているときは、話した声を文字にするため、声がGoogleのサーバーに送られます(スマホの音声認識を使うため)。</p>
+      <h3 style="margin:14px 0 4px">控えのファイル</h3>
+      <p class="note" style="margin:0 0 8px">記録・カレンダー・自分の型・設定を、1つのファイルに書き出せます。機種を変えるときや、もしものときの控えに。書き出したファイルは、スマホの「ダウンロード」に入ります。Google ドライブなどにも写しておくと安心です。</p>
+      <div class="row" style="margin-bottom:6px"><button class="fill small" id="btnExport">控えを書き出す</button><button class="small" id="btnImport">控えを読み込む</button></div>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      <p class="note" id="ioMsg" style="margin:0 0 12px"></p>
       <button class="shu small" id="btnReset">すべて最初の状態に戻す</button>
     </div>
     <h2>このアプリの版</h2>
@@ -246,7 +251,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v69',APP_DATE='2026-12-12';
+const APP_VERSION='v70',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -1769,6 +1774,25 @@ function initSettings(){
     envTry=setTimeout(()=>{if(et.dataset.on){ENV.stop();delete et.dataset.on;et.textContent='試す';}},8000);};
   vib.onchange=()=>{S.settings.vib=vib.checked;save();};
   wk.onchange=()=>{S.settings.wake=wk.checked;save();};
+  /* 控えのファイル(書き出し・読み込み) */
+  const ioMsg=document.getElementById('ioMsg'),fi=document.getElementById('fileImport'),bi=document.getElementById('btnImport');
+  document.getElementById('btnExport').onclick=()=>{try{
+    const d=new Date(),name=`息の庵_控え_${ymd(d)}.json`;
+    const data={app:'ikinoan',ver:APP_VERSION,saved:d.toISOString(),state:S};
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const u=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+    ioMsg.textContent=`「${name}」を書き出しました(練習の記録 ${S.prLog.length}件)。`;}catch(e){ioMsg.textContent='書き出せませんでした。';}};
+  let pending=null;
+  bi.onclick=()=>{if(pending){ // 2回目の押下で置き換える
+      try{localStorage.setItem(LS,JSON.stringify(pending));}catch(e){ioMsg.textContent='読み込めませんでした。';return;}
+      ioMsg.textContent='読み込みました。開き直します…';setTimeout(()=>location.reload(),600);return;}
+    fi.value='';fi.click();};
+  fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{try{const j=JSON.parse(rd.result);const st=j&&j.app==='ikinoan'?j.state:null;if(!st||typeof st!=='object')throw 0;
+        pending=st;const n=Array.isArray(st.prLog)?st.prLog.length:0;
+        ioMsg.textContent=`控え(${(j.saved||'').slice(0,10)} に書き出し、練習の記録 ${n}件)を見つけました。読み込むと、今のこの端末の記録・設定はすべて控えの中身に置き換わります。よければ、もう一度ボタンを押してください。`;
+        bi.textContent='置き換えて読み込む';}catch(e){pending=null;ioMsg.textContent='息の庵の控えのファイルではないようです。';}};
+    rd.readAsText(f);};
   const rb=document.getElementById('btnReset');
   rb.onclick=()=>{if(confirmInline(rb)){try{localStorage.removeItem(LS)}catch(e){}location.reload();}};
 }
