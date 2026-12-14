@@ -278,7 +278,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v78',APP_DATE='2026-12-14';
+const APP_VERSION='v79',APP_DATE='2026-12-14';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -364,10 +364,10 @@ P.aware={name:'気づきのワーク',group:'気づきのワーク',tag:'今こ�
   desc:'「あなたは今、何に気づいていますか」という問いかけのあと、時間が来るまで「今、私は〜に気づいています」と、思いつくまま声に出します。気づきには、からだ・感情(内部領域)、思考・想像(中間領域)、五感・接触(外部領域)の3つがあります。',
   how:['評価せず、「今、こうなっている」とそのまま言葉にします。','しばらく言葉が出ないと、もう一度問いかけが流れます。','話した言葉は文字にして、どの領域かを自動で判定し、日時とともに保存します(判定はおおよそ。記録の画面で直せます)。','画面の隅の小さな3つの円に、気づきの点が打たれていきます。','内側に向けてつらくなったら、目を開けて、見えるものや聞こえる音へ注意を移します。']};
 const PERIODS=[
-  {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box']},
-  {key:'day',name:'日中',from:10,to:17,msg:'仕事の合間に、短く整える時間です。',rec:['box','coh']},
-  {key:'evening',name:'夕方',from:17,to:21,msg:'一日の緊張をほどく時間です。',rec:['hum','coh']},
-  {key:'night',name:'夜',from:21,to:29,msg:'眠りに向かって、静めていく時間です。',rec:['p478','coh']}
+  {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box','hand']},
+  {key:'day',name:'日中',from:10,to:17,msg:'仕事の合間に、短く整える時間です。',rec:['box','coh','hand']},
+  {key:'evening',name:'夕方',from:17,to:21,msg:'一日の緊張をほどく時間です。',rec:['hum','coh','hand']},
+  {key:'night',name:'夜',from:21,to:29,msg:'眠りに向かって、静めていく時間です。',rec:['p478','coh','hand']}
 ];
 function getPeriod(){const h=new Date().getHours();const hh=h<5?h+24:h;return PERIODS.find(p=>hh>=p.from&&hh<p.to)||PERIODS[3];}
 function paramsOf(id){return Object.assign({},P[id].def,S.params[id]||{});}
