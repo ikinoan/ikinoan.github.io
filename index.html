@@ -278,7 +278,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v77',APP_DATE='2026-12-12';
+const APP_VERSION='v78',APP_DATE='2026-12-14';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -327,7 +327,7 @@ const P={
     def:{inT:4,h1:0,outT:7,rounds:4},
     fields:[['inT','吸う',2,10,0.5,'秒'],['h1','止める',0,10,1,'秒'],['outT','吐く',2,12,0.5,'秒'],['rounds','くり返し',1,12,1,'周']],
     desc:'左手の指の輪郭を、右手の人差し指でなぞりながら呼吸します。指を上がるときに吸い、下りるときに吐きます。',
-    how:['左手の指を大きく広げて、楽な位置に置きます。','右手の人差し指を、左手の親指の付け根(外側)にそっと置きます。','吸いながら、親指の外側をなぞって指先まで上がります。','指先から吐きながら、内側をなぞって、指と指の間の谷まで下ります。','人差し指、中指、薬指、小指と続けます。小指は外側を下りて、手首側の付け根まで。','小指まで来たら、また親指の付け根から、同じようにくり返します。']},
+    how:[]},
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
     def:{rounds:2,breaths:30,inT:3,outT:3,recover:7,natural:60},
     fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(止める)',5,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
@@ -468,7 +468,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 function practiceCard(id,extra){
   const p=P[id];
   return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
-  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
+  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc.split('<br><br><b>コツ</b>')[0]}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
 }
 function renderRec(){
   const per=getPeriod();
@@ -550,7 +550,7 @@ function openSheet(id){
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
   ${p.type==='aware'?'<button class="bigbtn" id="shAwareLog">これまでの気づきの記録</button><button class="bigbtn" id="shAwareDict">領域を判定する言葉(辞書)を編集</button>':''}`;
   const upd=(changed)=>{if(changed){S.params[id]=Object.assign({},vals);save();}
-    {const d=descOf(id,vals);document.getElementById('shDesc').innerHTML=`<p>${d.desc}</p><ol>${d.how.map(x=>`<li>${x}</li>`).join('')}</ol>`;}
+    {const d=descOf(id,vals);document.getElementById('shDesc').innerHTML=`<p>${d.desc}</p>${d.how&&d.how.length?`<ol>${d.how.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}`;}
     let t='全体で '+fmtMin(estSec(id));
     if(p.type==='pattern')t='1回 '+(vals.in+vals.h1+vals.out+vals.h2)+'秒 ・ '+t+(id==='coh'?' ・ 1分に約'+(Math.round(600/(vals.in+vals.out))/10)+'回':'');
     document.getElementById('shTotal').textContent=t;};
