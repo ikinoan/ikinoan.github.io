@@ -273,7 +273,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v75',APP_DATE='2026-12-12';
+const APP_VERSION='v76',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
@@ -456,7 +456,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 function practiceCard(id,extra){
   const p=P[id];
   return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
-  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc}${p.more||''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
+  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
 }
 function renderRec(){
   const per=getPeriod();
@@ -990,6 +990,7 @@ function whSay(k,next){
     src.start();}).catch(()=>{});
   return true;}
 function whStop(){whTok++;try{if(whSrc)whSrc.stop();}catch(e){}whSrc=null;}
+const WH_CARD_WARN='<br><b>パニック障害のある方は、行わないでください。</b>わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。不安障害のある方も避けてください。'; // 一覧のカードの最後に出す注意(開いた説明画面では、注意の枠に同じ文がある)
 function startWimHof(name,cfg){
   whPreload();
   let st=whOn()?'intro':'breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false,tapSaid=false,introSaid=false;const holds=[];
