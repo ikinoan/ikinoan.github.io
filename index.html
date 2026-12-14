@@ -225,6 +225,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div class="card">
       <p style="margin:0 0 8px">うつ・パニック障害・不安障害・不眠のときに、どの練習が合うか、避けたほうがよいかを一覧にしました。</p>
       <button class="fill small" id="btnHelp">症状別の早見表を開く</button>
+      <div class="toggle" style="border:0;margin-top:10px"><span>パニック症状を発症したことがあるため、おすすめメニューに禁忌ワークを表示しない<br><small class="note" style="margin:0">禁忌ワーク:ヴィム・ホフ法、幾何学のワーク。オンにすると「今」のおすすめに出なくなり、代わりの練習が出ます</small></span><input type="checkbox" id="sNoPanic"></div>
     </div>
     <h2>記録の保存</h2>
     <div class="card">
@@ -278,10 +279,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v79',APP_DATE='2026-12-14';
+const APP_VERSION='v80',APP_DATE='2026-12-15';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
-const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6};
+const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
 function loadState(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 let S=loadState();
 S.settings=Object.assign({},DEF_SET,S.settings||{});
@@ -472,8 +473,14 @@ function practiceCard(id,extra){
 }
 function renderRec(){
   const per=getPeriod();
-  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>`;
-  document.getElementById('recList').innerHTML=per.rec.map(id=>practiceCard(id)).join('');
+  let rec=per.rec;
+  if(S.settings.noPanic){
+    const ng=id=>id==='wh'||(P[id]&&(P[id].type==='wimhof'||P[id].type==='geo'));
+    rec=rec.filter(id=>!ng(id));
+    for(const alt of ['coh','hand','box','p478'])if(rec.length<per.rec.length&&!rec.includes(alt))rec.push(alt);
+  }
+  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">禁忌ワークは表示していません(設定のヘルプで切り替え)</small>':''}`;
+  document.getElementById('recList').innerHTML=rec.map(id=>practiceCard(id)).join('');
   renderCal();
 }
 function renderList(){
@@ -2032,6 +2039,7 @@ function initSettings(){
   se.value=S.settings.startEnd;sp.value=S.settings.phase;
   const vol=document.getElementById('sVol'),vib=document.getElementById('sVib'),wk=document.getElementById('sWake');
   vol.value=S.settings.vol;vib.checked=S.settings.vib;wk.checked=S.settings.wake;
+  const np=document.getElementById('sNoPanic');np.checked=!!S.settings.noPanic;np.onchange=()=>{S.settings.noPanic=np.checked;save();renderRec();};
   const vc=document.getElementById('sVoice');vc.checked=!!S.settings.voice;vc.onchange=()=>{S.settings.voice=vc.checked;save();};
   se.onchange=()=>{S.settings.startEnd=se.value;save();};
   sp.onchange=()=>{S.settings.phase=sp.value;save();};
