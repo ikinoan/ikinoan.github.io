@@ -287,7 +287,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v88',APP_DATE='2026-12-16';
+const APP_VERSION='v89',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -1025,10 +1025,10 @@ function startAgni(name,cfg){
       }else if(st==='pump'){once('v',()=>sosSay('agni-tome'));
         const u=t-LEAD;
         if(u<0){phaseEl.textContent='止めて';subEl.textContent=rn;drawAgni(W,H,false,0);return;}
-        if(u>=PT){go('stop',el);return;}
+        if(u>=PT){phaseEl.classList.remove('long');go('stop',el);return;}
         const k=Math.floor(u*SP),f=u*SP-k,pulled=f<0.5; // 往復の前半=へこませる、後半=ゆるめる
         const glow=pulled?Math.sin(Math.PI*f*2):0;
-        phaseEl.textContent=pulled?'へこませて':'ゆるめて';
+        phaseEl.classList.add('long');phaseEl.innerHTML=`へこませて ゆるめてを<br>1秒に${SP}回の速さで<br>繰り返します`;
         subEl.textContent=`${Math.min(N,k+1)}/${N}往復 ・ あと${Math.max(0,Math.ceil(PT-u))}秒 ・ ${rn}`;
         drawAgni(W,H,pulled,glow);
       }else if(st==='stop'){once('v',()=>sosSay('agni-stop'));
