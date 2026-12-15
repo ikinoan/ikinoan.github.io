@@ -72,7 +72,7 @@ button:disabled{opacity:.35}
 .helpT .mk{font-size:17px}
 .helpT td:not(:first-child){width:13%}
 nav{position:fixed;left:0;right:0;bottom:0;background:#ddd5c3;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;min-width:0;border:0;border-radius:0;min-height:62px;font-size:11px;line-height:1.25;text-align:center;letter-spacing:-.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);padding:4px}
+nav button{flex:1;min-width:0;border:0;border-radius:0;min-height:50px;font-size:11px;line-height:1.25;text-align:center;letter-spacing:-.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);padding:4px}
 nav button .ic{font-family:var(--mincho);font-size:19px;line-height:1;margin-bottom:2px}
 nav button.on{color:var(--ink);font-weight:700}
 nav button.on .ic{color:var(--shu)}
@@ -170,14 +170,9 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div id="mediList"></div>
   </section>
 
-  <!-- 幾何学のワーク -->
-  <section class="tab" id="tab-geo">
-    <div id="geoList"></div>
-  </section>
-
-  <!-- 気づきのワーク -->
-  <section class="tab" id="tab-aware">
-    <div id="awareList"></div>
+  <!-- ワーク(上の切り替え: 気づきのワーク/幾何学のワーク) -->
+  <section class="tab" id="tab-work">
+    <div id="workList"></div>
   </section>
 
   <!-- 自分の型 -->
@@ -256,13 +251,12 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 
 <button id="sosFab" aria-label="SOS パニック発作時">SOS<small>パニック発作時</small></button>
 <nav>
-  <button data-tab="rec"><span class="ic">今</span>おすすめ</button>
-  <button data-tab="list"><span class="ic">息</span>呼吸法</button>
-  <button data-tab="medi"><span class="ic">瞑</span>瞑想</button>
-  <button data-tab="geo"><span class="ic">幾</span>幾何学<br>のワーク</button>
-  <button data-tab="aware"><span class="ic">気</span>気づき<br>のワーク</button>
-  <button data-tab="mine"><span class="ic">型</span>自分の型</button>
-  <button data-tab="set"><span class="ic">設</span>設定</button>
+  <button data-tab="rec">おすすめ</button>
+  <button data-tab="list">呼吸法</button>
+  <button data-tab="medi">瞑想</button>
+  <button data-tab="work">ワーク</button>
+  <button data-tab="mine">自分の型</button>
+  <button data-tab="set">設定</button>
 </nav>
 
 <!-- 詳細シート -->
@@ -287,7 +281,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v86',APP_DATE='2026-12-15';
+const APP_VERSION='v87',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -496,10 +490,16 @@ function renderRec(){
   document.getElementById('recList').innerHTML=top+rec.map(id=>practiceCard(id)).join('');
   renderCal();
 }
+function workHTML(){
+  const seg=S.workSeg==='geo'?'geo':'aware';
+  const segs=[['aware','気づきのワーク'],['geo','幾何学のワーク']];
+  return '<div class="row mseg" style="margin:6px 0 2px;flex-wrap:nowrap">'+segs.map(([k,l])=>`<button class="${k===seg?'fill':''}" data-wseg="${k}" style="flex:1">${l}</button>`).join('')+'</div>'
+    +groupsHTML([seg==='geo'?'幾何学のワーク':'気づきのワーク']);
+}
+document.addEventListener('click',e=>{const w=e.target.closest('[data-wseg]');if(w){S.workSeg=w.dataset.wseg;save();document.getElementById('workList').innerHTML=workHTML();window.scrollTo(0,0);}});
 function renderList(){
   document.getElementById('mediList').innerHTML=mediHTML();
-  document.getElementById('geoList').innerHTML=groupsHTML(['幾何学のワーク']);
-  document.getElementById('awareList').innerHTML=groupsHTML(['気づきのワーク']);
+  document.getElementById('workList').innerHTML=workHTML();
   document.getElementById('allList').innerHTML=groupsHTML(GROUP_ORDER);
 }
 const GROUP_NOTE={'幾何学のワーク':{
@@ -2098,8 +2098,9 @@ function initSettings(){
 }
 
 /* ========== 起動 ========== */
+if(S.tab==='geo'||S.tab==='aware'){S.workSeg=S.tab;S.tab='work';}
 renderList();renderMine();initSettings();
-showTab(['rec','list','medi','geo','aware','mine','set'].includes(S.tab)?S.tab:'rec');
+showTab(['rec','list','medi','work','mine','set'].includes(S.tab)?S.tab:'rec');
 /* ========== PWA(電波なしでも動く) ========== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
 </script>
