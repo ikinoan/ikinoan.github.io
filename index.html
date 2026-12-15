@@ -175,6 +175,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div id="workList"></div>
   </section>
 
+  <!-- 身体 -->
+  <section class="tab" id="tab-body">
+    <div id="bodyList"></div>
+  </section>
+
   <!-- 自分の型 -->
   <section class="tab" id="tab-mine">
     <h2>自分の型 <small>秒数と回数を決めて保存</small></h2>
@@ -225,7 +230,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
         <button class="small" data-np="0" style="text-align:left">すべてのワークを表示する</button>
         <button class="small" data-np="1" style="text-align:left">パニック症状を発症したことがあるため、おすすめメニューに禁忌ワークを表示しない</button>
       </div>
-      <p class="note" style="margin:6px 0 0">禁忌ワーク:ヴィム・ホフ法、幾何学のワーク。表示しないを選ぶと、「今」のおすすめには、早見表のパニックの欄が◎と○の練習だけが出ます(◎が先、○が後)。△と×は出ません(呼吸法などの一覧からは選べます)。</p>
+      <p class="note" style="margin:6px 0 0">禁忌ワーク:ヴィム・ホフ法、幾何学のワーク、アグニサーラ。表示しないを選ぶと、「今」のおすすめには、早見表のパニックの欄が◎と○の練習だけが出ます(◎が先、○が後)。△と×は出ません(呼吸法などの一覧からは選べます)。</p>
       <details style="margin-top:8px"><summary style="cursor:pointer">参考:パニックありのときの「今」の表示</summary>
       <table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.4;margin-top:6px"><tr><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">順</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">朝<br>5〜10時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">日中<br>10〜17時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">夕方<br>17〜21時</th><th style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">夜<br>21〜5時</th></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">1 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">コヒーレント呼吸</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">2 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">優しい手</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">3 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">漸進的筋弛緩法</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">4 ◎</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">気づきのワーク</td></tr><tr><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top;white-space:nowrap">5 ○</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">(なし)</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">(なし)</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">ハミング瞑想</td><td style="border:1px solid var(--line);padding:4px 3px;vertical-align:top">4-7-8呼吸</td></tr></table>
       <p class="note" style="margin:6px 0 0">◎が先、○が後に並びます。○の段は、その時間帯のふだんのおすすめのうち、パニックの欄が○のものです。</p></details>
@@ -255,6 +260,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
   <button data-tab="list">呼吸法</button>
   <button data-tab="medi">瞑想</button>
   <button data-tab="work">ワーク</button>
+  <button data-tab="body">身体</button>
   <button data-tab="mine">自分の型</button>
   <button data-tab="set">設定</button>
 </nav>
@@ -281,7 +287,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v87',APP_DATE='2026-12-16';
+const APP_VERSION='v88',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -331,6 +337,11 @@ const P={
     fields:[['inT','吸う',2,10,0.5,'秒'],['h1','止める',0,10,1,'秒'],['outT','吐く',2,12,0.5,'秒'],['rounds','くり返し',1,12,1,'周']],
     desc:'左手の指の輪郭を、右手の人差し指でなぞりながら呼吸します。指を上がるときに吸い、下りるときに吐きます。',
     how:[]},
+  agni:{name:'アグニサーラ',group:'お腹を動かす',tag:'朝の空腹時・お腹に火をともす',type:'agni',
+    def:{pumpT:15,speed:2,rounds:3,rest:30},
+    fields:[['pumpT','凸凹時間',5,40,1,'秒'],['speed','速さ(1秒間に)',1,3,0.5,'往復'],['rounds','くり返す',1,5,1,'回'],['rest','休む時間',10,90,5,'秒']],
+    desc:'アグニサーラ(アグニサーラ・クリヤ)は、ヨガの伝統的な浄化法・呼吸法の一つで、消化機能の活性化、内臓のマッサージ、代謝アップや体幹の引き締め、自律神経の調整などの効能が期待されます。',
+    how:[]},
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
     def:{rounds:2,breaths:30,inT:3,outT:3,recover:7,natural:60},
     fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(止める)',5,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
@@ -360,6 +371,7 @@ Object.assign(P,{
     how:['画面は後頭部の側から見た八面体です。朱と藍の面が目印です。','回す速さは画面の絵に合わせて、ゆっくり。','眺める段階では、自分の小さな分身が離れた場所から見ていると想像してもかまいません。','光を迎え入れる段階では、上から入った光が脳の中に広がるのを思い描きます。','終わったら休んで観察し、最後に意識をお腹から足の裏へ降ろして終えます。']}
 });
 const GROUP_ORDER=['数を数えて整える','触れて整える','強い呼吸','声を使う呼吸'];
+const BODY_GROUPS=['お腹を動かす']; // 身体タブに出すグループ(呼吸法の一覧には出さない)
 const MEDI_GROUPS=[]; // 瞑想用のワークはこれから
 P.aware={name:'気づきのワーク',group:'気づきのワーク',tag:'今ここに戻る',type:'aware',
   def:{minutes:5,silence:20,sens:15,minChars:2,stt:1,show:0},
@@ -367,7 +379,7 @@ P.aware={name:'気づきのワーク',group:'気づきのワーク',tag:'今こ�
   desc:'「あなたは今、何に気づいていますか」という問いかけのあと、時間が来るまで「今、私は〜に気づいています」と、思いつくまま声に出します。気づきには、からだ・感情(内部領域)、思考・想像(中間領域)、五感・接触(外部領域)の3つがあります。',
   how:['評価せず、「今、こうなっている」とそのまま言葉にします。','しばらく言葉が出ないと、もう一度問いかけが流れます。','話した言葉は文字にして、どの領域かを自動で判定し、日時とともに保存します(判定はおおよそ。記録の画面で直せます)。','画面の隅の小さな3つの円に、気づきの点が打たれていきます。','内側に向けてつらくなったら、目を開けて、見えるものや聞こえる音へ注意を移します。']};
 const PERIODS=[
-  {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box','hand']},
+  {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box','hand','agni']},
   {key:'day',name:'日中',from:10,to:17,msg:'仕事の合間に、短く整える時間です。',rec:['box','coh','hand']},
   {key:'evening',name:'夕方',from:17,to:21,msg:'一日の緊張をほどく時間です。',rec:['hum','coh','hand']},
   {key:'night',name:'夜',from:21,to:29,msg:'眠りに向かって、静めていく時間です。',rec:['p478','coh','hand']}
@@ -383,6 +395,8 @@ const DESC_F={
        how:v=>['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。',`${v.cycles}回で${fmtMin(patternSec(v))}です。`]},
   wh:{desc:v=>`リズミカルな呼吸を${v.breaths}回 → 吐き切って止める → 会陰を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを1～2回ほどくり返します。全身に生命力・活力がみなぎります。<br>過呼吸を繰り返した後に息を吐き切って止め、低二酸化炭素・低酸素状態を意図的に作り出します。それによってミトコンドリアのATP産生能力を上げ、脳下垂体・松果体からのホルモン分泌を促すなどして、心と身体の健康を獲得する方法です。`,
       how:v=>[`${v.inT}秒かけて深く吸い、${v.outT}秒かけて力を抜いて吐く。吐き切らなくてよいです。`,`${v.breaths}回のリズミカルな呼吸の後、大きく吐いて長く息を止めます。苦しくなったら画面の大きなボタンをタップします。`,'会陰を締めながら大きく吸いながら、気持ちの良い感覚を味わいます。',`そのまましばらく息を止めて(${v.recover}秒)吐き出します。`,'会陰(肛門と性器の間)を軽く締めるのは、ヨガでムーラ・バンダと呼ばれる技法です。生命エネルギー(プラーナ)が下へ漏れるのを防ぎ、背骨に沿って上へ引き上げることをめざします。',`吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で${v.natural}秒休みます。`,'息を止めていられた時間は記録に残ります。']},
+  agni:{desc:v=>P.agni.desc+`<br><br><b>準備の姿勢</b><br>1. 足を肩幅より少し広く開いて立ちます。<br>2. ひざを軽く曲げ、上半身を少し前に倒します。<br>3. 両手をひざの少し上、太ももの上に置き、腕で上半身を支えます。<br>4. 背中はまるめず、首と肩の力を抜きます。<br>5. 座って行うときは、あぐらで座り、両手をひざの上に置いて、上半身を少し前に倒します。<br><br><b>やり方</b>`,
+    how:v=>['鼻から大きく吸います。','口から、息を吐き切ります。',`息を止めたまま、お腹をへこませる、ゆるめる、をリズムよくくり返します(${v.pumpT}秒、1秒間に${v.speed}往復、計${Math.round(v.pumpT*v.speed)}往復)。画面の絵と、お腹のあたりの光の点滅に合わせます。`,'「止めて」でお腹の動きを止め、鼻からゆっくり吸います。',`自然な呼吸で休んでから(${v.rest}秒)、次の回に移ります。全部で${v.rounds}回です。`]},
   hum:{desc:v=>`お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ${v.count}回、息を長く吐きながら声を響かせます。回数は、声を検出して自動で数えます。`},
   geoRing:{desc:v=>'頭のまわりに、床と水平な輪を思い描きます。大きさは頭が入るくらいから銀河系くらいまで、ご自分の好みで。輪の中心はいつも頭の中心に合わせます。白い光の点を、時計回りに、頭の真後ろを通ってゆっくり動かします。光は頭の中心からいつも同じ距離を保ちます。1つの傾きでゆっくり回したら、輪を45度傾けます。'}
 };
@@ -396,6 +410,7 @@ function estSec(id){
   if(t==='count')return p.minutes*60;
   if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+8.5+p.recover+p.natural+3);
   if(t==='hum')return p.count*3*8+10;
+  if(t==='agni')return 22+p.rounds*(3+3.5+1+p.pumpT+1.2+5)+(p.rounds-1)*p.rest+7;
   if(t==='hand')return 64+p.rounds*5*(p.inT+p.h1+p.outT)+(p.rounds-1)*6.5+6;
   if(t==='geo')return geoSegs(id,p).reduce((a,b)=>a+b.dur,0);
   if(t==='aware')return p.minutes*60+5;
@@ -471,16 +486,16 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 function practiceCard(id,extra){
   const p=P[id];
   return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
-  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc.split('<br><br><b>コツ</b>')[0]}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
+  ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc.split('<br><br><b>')[0]}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}${p.type==='agni'?AGNI_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
 }
 function renderRec(){
   const per=getPeriod();
   let rec=per.rec,top='';
   if(S.settings.noPanic){
-    const ng=id=>id==='wh'||(P[id]&&(P[id].type==='wimhof'||P[id].type==='geo'));
+    const ng=id=>id==='wh'||(P[id]&&(P[id].type==='wimhof'||P[id].type==='geo'||P[id].type==='agni'));
     const TOP=['coh','hand','s9','aware'];
     // パニックの欄が ◎ か ○ のものだけ出す(早見表 HELP_ROWS から読む)。△・× と、表にないものは出さない
-    const ROW={coh:'コヒーレント呼吸',p478:'4-7-8呼吸',box:'ボックス呼吸',hum:'ハミング瞑想',hand:'「優しい手」の呼吸法',wh:'ヴィム・ホフ法',aware:'気づきのワーク',s9:'漸進的筋弛緩法',s6:'五感の瞑想'};
+    const ROW={coh:'コヒーレント呼吸',p478:'4-7-8呼吸',box:'ボックス呼吸',hum:'ハミング瞑想',hand:'「優しい手」の呼吸法',wh:'ヴィム・ホフ法',aware:'気づきのワーク',s9:'漸進的筋弛緩法',s6:'五感の瞑想',agni:'アグニサーラ'};
     const pm=id=>{const r=HELP_ROWS.find(x=>x[0]===ROW[id]);return r?r[2]:'';};
     rec=rec.filter(id=>!ng(id)&&!TOP.includes(id)&&pm(id)==='○');
     const gmCard=id=>{const sc=GM.find(x=>x.id===id);if(!sc)return '';return `<div class="card"><h3>${esc(sc.title)}</h3><div class="meta">誘導瞑想 ・ 約${Math.round(gmSec(sc)/60)}分</div><p>${esc(sc.aim)}</p><button class="fill" data-gm="${sc.id}">開く</button></div>`;};
@@ -500,6 +515,7 @@ document.addEventListener('click',e=>{const w=e.target.closest('[data-wseg]');if
 function renderList(){
   document.getElementById('mediList').innerHTML=mediHTML();
   document.getElementById('workList').innerHTML=workHTML();
+  document.getElementById('bodyList').innerHTML='<p class="note" style="margin-top:10px">体を動かして整える練習です。</p>'+groupsHTML(BODY_GROUPS);
   document.getElementById('allList').innerHTML=groupsHTML(GROUP_ORDER);
 }
 const GROUP_NOTE={'幾何学のワーク':{
@@ -554,6 +570,7 @@ function openSheet(id){
   let safety='';
   if(p.type==='geo')safety=`<div class="safety"><b>パニック障害のある方は、使わないでください。</b>視点を体の外に移したり、光を頭のまわりで動かしたりするイメージが、現実感がなくなる感じや不安を強めることがあります。</div>`;
   if(p.type==='aware')safety=`<div class="safety"><b>声のデータについて</b><br>「話した言葉を文字にして保存」をオンにすると、スマホの音声入力の仕組み(Googleの音声認識)を使います。<b>話した声はインターネットでGoogleのサーバーに送られ、文字にされます</b>(電波が必要です)。文字になった言葉と判定の記録は、この端末のブラウザにだけ保存され、ほかには送りません。声を送りたくないときはオフにしてください。オフでも、黙ったときの問いかけ直しは使えます(記録は残りません)。</div>`;
+  if(p.type==='agni')safety=`<div class="safety"><b>ご注意</b><br>・胃腸が空のとき(朝の空腹時など)に行ってください。食後すぐは行わないでください。<br>・<b>女性の方は、妊娠中・生理中は行わないでください。</b><br>・高血圧、心臓の病気、胃潰瘍、ヘルニアのある方、お腹の手術のあとの方は行わないでください。<br>・<b>パニック障害のある方は使わないでください</b>(息を止めてお腹に力を入れるため)。<br>・リラックスを目的とした呼吸法とは逆の作用があるため、不安感が強いときには逆効果になり得ます。<br>・めまいや気分の悪さを感じたら、すぐにやめて自然な呼吸に戻してください。</div>`;
   if(p.type==='wimhof'){
     safety=`<div class="safety">息を速く深くしたり止めたりするので、めまいや手足のしびれが出ることがあります。<b>水の中・お風呂・運転中・立ったまま</b>では行わないでください。<br><br>基本はリズミカルに<b>吸う3秒・吐く3秒で30回</b>。慣れてきたら、好みと身体の状態に合わせて呼吸を短いサイクルにします。<b>不慣れなうちに短く多い回数で行うと、過呼吸のリスクがあり得ます</b>ので注意してください。初心者は、適切に指導できる人のもとで実施してください。<br><br><b>パニック障害のある方は、行わないでください。</b>わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。不安障害のある方も避けてください。
     <label><input type="checkbox" id="safeChk">座るか、横になっています</label></div>`;
@@ -590,6 +607,7 @@ function openSheet(id){
     else if(p.type==='wimhof')startWimHof(p.name,vals);
     else if(p.type==='hum')startHum(p.name,vals);
     else if(p.type==='hand')startHand(p.name,vals);
+    else if(p.type==='agni')startAgni(p.name,vals);
     else if(p.type==='geo')startSegs(p.name,geoSegs(id,vals));
     else if(p.type==='aware')startAware(p.name,vals);
   };
@@ -970,6 +988,72 @@ function startHand(name,cfg){
   openRun(name,r);
 }
 
+/* ========== アグニサーラ(身体) ========== */
+// 絵は Gemini の横向きの人(800x800)。agni-out=お腹をゆるめた形、agni-in=へこませた形(お腹のあたりだけ差し替えて、ほかの線はそろえた)
+const agniOut=new Image();agniOut.src='agni-out.webp';
+const agniIn=new Image();agniIn.src='agni-in.webp';
+const AGNI_BALL=[392,352]; // お腹のあたり(絵の中の点)
+function drawAgni(W,H,pulled,glow){
+  const sc=Math.min(W/800,H/800)*1.02,ox=(W-800*sc)/2,oy=(H-800*sc)/2;
+  const img=pulled?agniIn:agniOut;
+  if(img.complete&&img.naturalWidth){ctx.drawImage(img,ox,oy,800*sc,800*sc);}
+  if(glow>0){const x=ox+AGNI_BALL[0]*sc,y=oy+AGNI_BALL[1]*sc,R=46*sc*1.6,g=ctx.createRadialGradient(x,y,0,x,y,R);
+    g.addColorStop(0,`rgba(255,246,220,${0.9*glow})`);g.addColorStop(0.4,`rgba(255,210,140,${0.45*glow})`);g.addColorStop(1,'rgba(255,200,130,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fill();}
+}
+const AGNI_INTRO=[[0,'それでは、アグニサーラを始めます。'],[3.0,'足を肩幅より少し広く開いて立ちましょう。'],[6.9,'ひざを軽く曲げて、上半身を少し前に倒します。'],[12.1,'両手を太ももの上に置いて、腕で上半身を支えます。'],[16.9,'背中はまるめずに、首と肩の力を抜きましょう。']];
+function startAgni(name,cfg){
+  ['agni-intro','agni-suu','agni-haku','agni-tome','agni-stop','agni-yukkuri','agni-rest','agni-next','agni-end'].forEach(k=>sosLoad(k).catch(()=>{}));
+  const PT=cfg.pumpT,SP=cfg.speed,N=Math.round(PT*SP),INTRO=22,LEAD=1.0;
+  let st='intro',t0=0,said={},round=0;
+  const go=(n,el)=>{st=n;t0=el;said={};};
+  const once=(k,f)=>{if(!said[k]){said[k]=1;f();}};
+  const skipBtn=()=>{extraEl.innerHTML='<div class="sosBtns"><button class="small" id="agniSkip">説明をとばす</button></div>';document.getElementById('agniSkip').onclick=()=>{sosStop();extraEl.innerHTML='';phaseEl.classList.remove('long');go('suu',clock.el());};};
+  const r={hand:true,prep:2,silentStart:true,quietEnd:true,
+    onStart(){skipBtn();},
+    tick(el,W,H){const t=el-t0,rn=`${round+1}/${cfg.rounds}回`;
+      if(st==='intro'){once('v',()=>sosSay('agni-intro'));
+        let line=AGNI_INTRO[0][1];AGNI_INTRO.forEach(([tt,tx])=>{if(t>=tt)line=tx;});
+        phaseEl.classList.add('long');phaseEl.textContent=line;subEl.textContent='';drawAgni(W,H,false,0);
+        if(t>=(S.settings.voice?INTRO:12)){phaseEl.classList.remove('long');extraEl.innerHTML='';go('suu',el);}
+      }else if(st==='suu'){once('v',()=>sosSay('agni-suu'));
+        phaseEl.textContent='鼻から、大きく吸って';subEl.textContent=rn;drawAgni(W,H,false,0);
+        if(t>=3)go('haku',el);
+      }else if(st==='haku'){once('v',()=>sosSay('agni-haku'));
+        phaseEl.textContent='口から、吐き切って';subEl.textContent=rn;drawAgni(W,H,false,0);
+        if(t>=3.5)go('pump',el);
+      }else if(st==='pump'){once('v',()=>sosSay('agni-tome'));
+        const u=t-LEAD;
+        if(u<0){phaseEl.textContent='止めて';subEl.textContent=rn;drawAgni(W,H,false,0);return;}
+        if(u>=PT){go('stop',el);return;}
+        const k=Math.floor(u*SP),f=u*SP-k,pulled=f<0.5; // 往復の前半=へこませる、後半=ゆるめる
+        const glow=pulled?Math.sin(Math.PI*f*2):0;
+        phaseEl.textContent=pulled?'へこませて':'ゆるめて';
+        subEl.textContent=`${Math.min(N,k+1)}/${N}往復 ・ あと${Math.max(0,Math.ceil(PT-u))}秒 ・ ${rn}`;
+        drawAgni(W,H,pulled,glow);
+      }else if(st==='stop'){once('v',()=>sosSay('agni-stop'));
+        phaseEl.textContent='止めて';subEl.textContent=rn;drawAgni(W,H,false,0);
+        if(t>=1.2)go('yukkuri',el);
+      }else if(st==='yukkuri'){once('v',()=>sosSay('agni-yukkuri'));
+        phaseEl.textContent='お腹をゆるめて、ゆっくり吸って';subEl.textContent=rn;drawAgni(W,H,false,0);
+        if(t>=5){round++;if(round>=cfg.rounds)go('end',el);else go('rest',el);}
+      }else if(st==='rest'){once('v',()=>sosSay('agni-rest'));
+        if(t>=cfg.rest-2.2)once('n',()=>sosSay('agni-next'));
+        phaseEl.textContent=t>=cfg.rest-2.2?'次の回に移ります':'自然な呼吸で、休みましょう';
+        subEl.textContent=`あと${Math.max(0,Math.ceil(cfg.rest-t))}秒`;drawAgni(W,H,false,0);
+        if(t>=cfg.rest)go('suu',el);
+      }else if(st==='end'){once('v',()=>sosSay('agni-end'));
+        phaseEl.textContent='おつかれさまでした';subEl.textContent='お腹のあたたかさを、しばらく感じてみましょう';drawAgni(W,H,false,0);
+        if(t>=7)r.end();
+      }
+    },
+    end(){finish(`${cfg.rounds}回、お腹の凸凹 計${cfg.rounds*N}往復`);},
+    cleanup(){setTimeout(sosStop,6000);},
+    summary(){sosStop();return '';}
+  };
+  openRun(name,r);
+}
+
 /* ========== SOS(パニック発作など、苦しいときに) ========== */
 // 声は Lora で録ったもの(sos-〇〇.mp3)。ファイルが無いときは文字だけで進む。
 const sosBuf={};
@@ -1076,6 +1160,8 @@ const HELP_ROWS=[
   ['イメージを使った手放し','○','○','○','○'],
   ['EFT(基本)','ー','ー','ー','ー'],
   ['EFT(罪悪感・インナーチャイルド)','△','ー','ー','△'],
+  ['身体'],
+  ['アグニサーラ','△','×','△','×'],
   ['そのほか'],
   ['気づきのワーク','○','◎','○','△'],
   ['幾何学のワーク','ー','×','ー','ー'],
@@ -1085,7 +1171,7 @@ const HELP_ROWS=[
 ];
 const HELP_NOTES=[
   ['うつ','・落ち込みが強い時期は、長い瞑想で考えがぐるぐる回る(反すう)ことがあります。3分間の呼吸空間など短いものから始め、散歩など体を動かすことと組み合わせます。<br>・マインドフルネスは、落ち着いた時期に続けると、ぶり返しを防ぐ助けになる、という研究があります。<br>・つらい記憶を深く扱うEFT(罪悪感・インナーチャイルド)は、一人で深めすぎないようにします。<br>・ヴィム・ホフ法は体への負担が大きいので、体調や気分が不安定なときは控えます。'],
-  ['パニック障害','・ヴィム・ホフ法は使わないでください。わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。<br>・4-7-8呼吸やボックス呼吸の「止める」で息苦しくなる人は、止める秒数を短くするか、0にします。<br>・ボディスキャンで体の感覚に意識を向けると、かえって不安が高まる人もいます。そのときは目を開けたまま、短く行います。<br>・幾何学のワークは、視点を体の外に移すイメージが、現実感がなくなる感じや不安を強めることがあるので、使わないでください。<br>・吸う量は少なめに、吐く息を長く、ゆっくり。これが過呼吸を防ぐ基本です。<br>・「優しい手」の呼吸法は、目を開けたまま、指先の触れる感触を手がかりに呼吸できます。体の内側の感覚に意識を向けると不安が高まる人も、取り組みやすい方法です。'],
+  ['パニック障害','・ヴィム・ホフ法は使わないでください。わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。<br>・4-7-8呼吸やボックス呼吸の「止める」で息苦しくなる人は、止める秒数を短くするか、0にします。<br>・ボディスキャンで体の感覚に意識を向けると、かえって不安が高まる人もいます。そのときは目を開けたまま、短く行います。<br>・アグニサーラは、息を止めてお腹に力を入れるので、使わないでください。<br>・幾何学のワークは、視点を体の外に移すイメージが、現実感がなくなる感じや不安を強めることがあるので、使わないでください。<br>・吸う量は少なめに、吐く息を長く、ゆっくり。これが過呼吸を防ぐ基本です。<br>・「優しい手」の呼吸法は、目を開けたまま、指先の触れる感触を手がかりに呼吸できます。体の内側の感覚に意識を向けると不安が高まる人も、取り組みやすい方法です。'],
   ['不安障害','・不安の始まりに早めに気づいて、その場で力を抜く「応用リラクセーション」(漸進的筋弛緩法をもとにした方法)は、研究で効き目が確かめられています。<br>・リラックスしようとすると、かえって不安が高まる人もいます。目を開けたまま、短い時間から試します。<br>・過呼吸を起こすヴィム・ホフ法は避けます。<br>・「優しい手」の呼吸法は、指でなぞるという手の動きがあるので、考えごとから離れて、今ここの感覚に戻りやすい方法です。'],
   ['不眠','・寝る前は、目を覚ます呼吸(ヴィム・ホフ法)や、考えを掘り下げるワーク(気づきのワーク)は避けます。<br>・ボディスキャン(眠る前用)、自律訓練法、漸進的筋弛緩法、4-7-8呼吸が向いています。<br>・画面は「暗くする」にして、環境音やバイノーラルビートは「だんだん小さくする」を使います。<br>・眠れないまま長く布団の中でがんばらず、いったん起きて、眠くなってから戻るのも方法です。'],
 ];
@@ -1124,6 +1210,7 @@ function whSay(k,next){
     src.start();}).catch(()=>{});
   return true;}
 function whStop(){whTok++;try{if(whSrc)whSrc.stop();}catch(e){}whSrc=null;}
+const AGNI_CARD_WARN='<br><b>朝の空腹時に行います。女性の方は、妊娠中・生理中は行わないでください。</b>高血圧・心臓の病気・胃潰瘍・ヘルニアのある方、パニック障害のある方も行わないでください。';
 const WH_CARD_WARN='<br><b>パニック障害のある方は、行わないでください。</b>わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。不安障害のある方も避けてください。'; // 一覧のカードの最後に出す注意(開いた説明画面では、注意の枠に同じ文がある)
 function startWimHof(name,cfg){
   whPreload();
@@ -2100,7 +2187,7 @@ function initSettings(){
 /* ========== 起動 ========== */
 if(S.tab==='geo'||S.tab==='aware'){S.workSeg=S.tab;S.tab='work';}
 renderList();renderMine();initSettings();
-showTab(['rec','list','medi','work','mine','set'].includes(S.tab)?S.tab:'rec');
+showTab(['rec','list','medi','work','body','mine','set'].includes(S.tab)?S.tab:'rec');
 /* ========== PWA(電波なしでも動く) ========== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
 </script>
