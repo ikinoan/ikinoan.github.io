@@ -118,6 +118,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 #run:not(.fin) .sub{height:28px;min-height:0;overflow:hidden}
 #run:not(.fin) #extra{min-height:0;overflow:hidden}
 #run.sos:not(.fin) .phase.long{font-size:21px;line-height:1.45}
+/* 残り時間の横長のバー(左端に向かって縮む) */
+.cdwrap{display:flex;align-items:center;justify-content:center;gap:10px;height:28px}
+.cdbar{width:70%;max-width:320px;height:8px;border-radius:4px;background:rgba(43,38,32,.12);overflow:hidden}
+.cdbar i{display:block;height:100%;border-radius:4px;background:rgba(43,38,32,.55)}
+.cdwrap small{font-size:13px;color:var(--sub);white-space:nowrap}
 .meter{height:14px;border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden;margin:8px 0;background:#efe8da}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ai);width:0}
 .meter em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--shu)}
@@ -287,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v92',APP_DATE='2026-12-16';
+const APP_VERSION='v93',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -1001,6 +1006,9 @@ function startHand(name,cfg){
 // 絵は Gemini(800x800)。f=腕が前、b=腕が後ろ(横から)、r/l=回転振りで左右にひねった形(正面から)
 const SWAI_IMG={};['f','b','r','l'].forEach(k=>{const im=new Image();im.src='swai-'+k+'.webp';SWAI_IMG[k]=im;});
 const SWAI_HAND={f:[560,325],b:[260,450],r:[305,360],l:[495,360]}; // 手の先(絵の中の点)
+function cdBar(frac,label){ // frac=残りの割合(1→0)
+  const p=Math.max(0,Math.min(1,frac))*100;
+  return `<div class="cdwrap"><div class="cdbar"><i style="width:${p.toFixed(1)}%"></i></div>${label?`<small>${label}</small>`:''}</div>`;}
 function drawSwai(W,H,k,glow){
   const sc=Math.min(W/800,H/800)*1.02,ox=(W-800*sc)/2,oy=(H-800*sc)/2,img=SWAI_IMG[k];
   if(img&&img.complete&&img.naturalWidth)ctx.drawImage(img,ox,oy,800*sc,800*sc);
@@ -1020,7 +1028,7 @@ function startSwai(name,cfg){
   const skipBtn=()=>{extraEl.innerHTML='<div class="sosBtns"><button class="small" id="swaiSkip">説明をとばす</button></div>';document.getElementById('swaiSkip').onclick=()=>{sosStop();extraEl.innerHTML='';phaseEl.classList.remove('long');go(first(),clock.el());};};
   // 振り子:per 秒で1往復。前半=片側、後半=反対側。光は切り替わった直後に明るく、だんだん消える
   const swing=(W,H,t,per,a,b)=>{const ph=(t%per)/per,half=ph<0.5,f=half?ph*2:(ph-0.5)*2;drawSwai(W,H,half?a:b,Math.max(0,1-f*1.6));};
-  const r={hand:true,prep:2,silentStart:true,quietEnd:true,
+  const r={hand:true,phaseH:128,prep:2,silentStart:true,quietEnd:true,
     onStart(){skipBtn();},
     tick(el,W,H){const t=el-t0;
       if(st==='intro'){once('v',()=>sosSay('swai-intro'));
@@ -1032,7 +1040,7 @@ function startSwai(name,cfg){
         once('v',()=>sosSay(isMae?'swai-mae':'swai-kaiten'));
         if(TOT>=60&&swung+t>=TOT/2)once2('rem',()=>sosSay('swai-remind'));
         phaseEl.classList.add('long');phaseEl.innerHTML=isMae?'前振り<br><small>腕の重さにまかせて、前と後ろに</small>':'回転振り<br><small>腰をひねって、腕を巻きつけるように</small>';
-        subEl.textContent=`あと ${mmss(D-t)}`;
+        subEl.innerHTML=cdBar(1-t/D,'');
         if(isMae)swing(W,H,t,PM,'f','b');else swing(W,H,t,PK,'r','l');
         if(t>=D){swung+=D;lastSwing=isMae?0:1;phaseEl.classList.remove('long');go(isMae&&KAI>0?'kaiten':'yukkuri',el);}
       }else if(st==='yukkuri'){once('v',()=>sosSay('swai-yukkuri'));
@@ -1074,7 +1082,7 @@ function startAgni(name,cfg){
   const go=(n,el)=>{st=n;t0=el;said={};};
   const once=(k,f)=>{if(!said[k]){said[k]=1;f();}};
   const skipBtn=()=>{extraEl.innerHTML='<div class="sosBtns"><button class="small" id="agniSkip">説明をとばす</button></div>';document.getElementById('agniSkip').onclick=()=>{sosStop();extraEl.innerHTML='';phaseEl.classList.remove('long');go('suu',clock.el());};};
-  const r={hand:true,prep:2,silentStart:true,quietEnd:true,
+  const r={hand:true,phaseH:128,prep:2,silentStart:true,quietEnd:true,
     onStart(){skipBtn();},
     tick(el,W,H){const t=el-t0,rn=`${round+1}/${cfg.rounds}回`;
       if(st==='intro'){once('v',()=>sosSay('agni-intro'));
@@ -1094,7 +1102,7 @@ function startAgni(name,cfg){
         const k=Math.floor(u*SP),f=u*SP-k,pulled=f<0.5; // 往復の前半=へこませる、後半=ゆるめる
         const glow=pulled?Math.sin(Math.PI*f*2):0;
         phaseEl.classList.add('long');phaseEl.innerHTML=`へこませて ゆるめてを<br>1秒に${SP.toFixed(1)}回の速さで<br>繰り返します`;
-        subEl.textContent=`${Math.min(N,k+1)}/${N}往復 ・ あと${Math.max(0,Math.ceil(PT-u))}秒 ・ ${rn}`;
+        subEl.innerHTML=cdBar(1-u/PT,rn);
         drawAgni(W,H,pulled,glow);
       }else if(st==='stop'){once('v',()=>sosSay('agni-stop'));
         phaseEl.textContent='止めて';subEl.textContent=rn;drawAgni(W,H,false,0);
@@ -1105,7 +1113,7 @@ function startAgni(name,cfg){
       }else if(st==='rest'){once('v',()=>sosSay('agni-rest'));
         if(t>=cfg.rest-2.2)once('n',()=>sosSay('agni-next'));
         phaseEl.textContent=t>=cfg.rest-2.2?'次の回に移ります':'自然な呼吸で、休みましょう';
-        subEl.textContent=`あと${Math.max(0,Math.ceil(cfg.rest-t))}秒`;drawAgni(W,H,false,0);
+        subEl.innerHTML=cdBar(1-t/cfg.rest,'');drawAgni(W,H,false,0);
         if(t>=cfg.rest)go('suu',el);
       }else if(st==='end'){once('v',()=>sosSay('agni-end'));
         phaseEl.textContent='おつかれさまでした';subEl.textContent='お腹のあたたかさを、しばらく感じてみましょう';drawAgni(W,H,false,0);
