@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v99',APP_DATE='2026-12-16';
+const APP_VERSION='v100',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -348,8 +348,8 @@ const P={
     desc:'アグニサーラ(アグニサーラ・クリヤ)は、ヨガの伝統的な浄化法・呼吸法の一つで、消化機能の活性化、内臓のマッサージ、代謝アップや体幹の引き締め、自律神経の調整などの効能が期待されます。',
     how:[]},
   swai:{name:'スワイショウ(基本形)',group:'体をゆらす',tag:'日中・夕方・体と心をほぐす',type:'swai',
-    def:{maeMin:2,kaitenMin:2,perMae:1.3,perKai:2.0},
-    fields:[['maeMin','前振りの時間',0,10,0.5,'分'],['perMae','前振りの速さ(1往復)',1.0,4.0,0.1,'秒'],['kaitenMin','回転振りの時間',0,10,0.5,'分'],['perKai','回転振りの速さ(1往復)',1.0,4.0,0.1,'秒']],
+    def:{maeMin:2,kaitenMin:2,kougoMin:2,perMae:1.3,perKai:2.0,perKou:0.8},
+    fields:[['maeMin','前振りの時間',0,10,0.5,'分'],['perMae','前振りの速さ(1往復)',1.0,4.0,0.1,'秒'],['kaitenMin','回転振りの時間',0,10,0.5,'分'],['perKai','回転振りの速さ(1往復)',1.0,4.0,0.1,'秒'],['kougoMin','交互振りの時間',0,10,0.5,'分'],['perKou','交互振りの速さ(1往復)',0.6,2.0,0.2,'秒']],
     desc:'スワイショウは、中国の気功の基本の動きです。力を抜いて腕をぶらぶらと振ることで、肩や背骨のまわりがほぐれ、体と心の緊張がゆるみます。くり返すうちに頭の中が静かになり、動きながら瞑想しているような状態になります。',
     how:[]},
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
@@ -407,7 +407,7 @@ const DESC_F={
       how:v=>[`${v.inT}秒かけて深く吸い、${v.outT}秒かけて力を抜いて吐く。吐き切らなくてよいです。`,`${v.breaths}回のリズミカルな呼吸の後、大きく吐いて長く息を止めます。苦しくなったら画面の大きなボタンをタップします。`,'会陰を締めながら大きく吸いながら、気持ちの良い感覚を味わいます。',`そのまましばらく息を止めて(${v.recover}秒)吐き出します。`,'会陰(肛門と性器の間)を軽く締めるのは、ヨガでムーラ・バンダと呼ばれる技法です。生命エネルギー(プラーナ)が下へ漏れるのを防ぎ、背骨に沿って上へ引き上げることをめざします。',`吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で${v.natural}秒休みます。`,'息を止めていられた時間は記録に残ります。']},
   agni:{desc:v=>P.agni.desc+`<br><br><b>準備の姿勢</b><br>1. 足を肩幅より少し広く開いて立ちます。<br>2. ひざを軽く曲げ、上半身を少し前に倒します。<br>3. 両手をひざの少し上、太ももの上に置き、腕で上半身を支えます。<br>4. 背中はまるめず、首と肩の力を抜きます。<br>5. 座って行うときは、あぐらで座り、両手をひざの上に置いて、上半身を少し前に倒します。<br><br><b>やり方</b>`,
     how:v=>['鼻から大きく吸います。','口から、息を吐き切ります。',`息を止めたまま、お腹をへこませる、ゆるめる、をリズムよくくり返します(${v.pumpT}秒、1秒間に${Number(v.speed).toFixed(1)}往復、計${Math.round(v.pumpT*v.speed)}往復)。画面の絵と、お腹のあたりの光の点滅に合わせます。`,'「止めて」でお腹の動きを止め、鼻からゆっくり吸います。',`自然な呼吸で休んでから(${v.rest}秒)、次の回に移ります。全部で${v.rounds}回です。`]},
-  swai:{desc:v=>P.swai.desc+`<br><br><b>準備の姿勢</b><br>1. 足を肩幅に開いて、まっすぐ立ちます。つま先は正面に向けます。<br>2. ひざは伸ばしきらず、軽くゆるめます。<br>3. 肩と腕の力を抜いて、腕をだらんと下ろします。<br>4. 視線は水平に、遠くを見るようにします。<br><br><b>前振り(前後に振る)</b>${v.maeMin?'('+v.maeMin+'分)':'(今回は行いません)'}<br>1. 両腕をそろえて、前と後ろにぶらぶらと振ります。<br>2. 前はおへそから胸の高さまで。腕の重さにまかせて、力で振り上げません。<br>3. 後ろに戻ってきた腕が、自然に体の後ろまで振れるようにします。<br><br><b>回転振り(左右に回して振る)</b>${v.kaitenMin?'('+v.kaitenMin+'分)':'(今回は行いません)'}<br>1. 腰を左右にゆっくりひねり、その動きで腕を振ります。腕は、でんでん太鼓のひものように、体にまかせて巻きつきます。<br>2. 右に回るときは左足に、左に回るときは右足に、重心をのせます。<br>3. ひざとつま先は、だいたい同じ向きにします。<br>4. 振り終わったら、おへその下に動きを収めるようにして、ゆっくり止めます。<br><br>振る速さは、1往復で前振り${Number(v.perMae).toFixed(1)}秒、回転振り${Number(v.perKai).toFixed(1)}秒です。画面の絵の切り替えと、手の先の光に合わせます。呼吸は自然にまかせます。`},
+  swai:{desc:v=>P.swai.desc+`<br><br><b>準備の姿勢</b><br>1. 足を肩幅に開いて、まっすぐ立ちます。つま先は正面に向けます。<br>2. ひざは伸ばしきらず、軽くゆるめます。<br>3. 肩と腕の力を抜いて、腕をだらんと下ろします。<br>4. 視線は水平に、遠くを見るようにします。<br><br><b>前振り(前後に振る)</b>${v.maeMin?'('+v.maeMin+'分)':'(今回は行いません)'}<br>1. 両腕をそろえて、前と後ろにぶらぶらと振ります。<br>2. 前はおへそから胸の高さまで。腕の重さにまかせて、力で振り上げません。<br>3. 後ろに戻ってきた腕が、自然に体の後ろまで振れるようにします。<br><br><b>回転振り(左右に回して振る)</b>${v.kaitenMin?'('+v.kaitenMin+'分)':'(今回は行いません)'}<br>1. 腰を左右にゆっくりひねり、その動きで腕を振ります。腕は、でんでん太鼓のひものように、体にまかせて巻きつきます。<br>2. 右に回るときは左足に、左に回るときは右足に、重心をのせます。<br>3. ひざとつま先は、だいたい同じ向きにします。<br>4. 振り終わったら、おへその下に動きを収めるようにして、ゆっくり止めます。<br><br><b>交互振り(片腕ずつ前後に振る)</b>${v.kougoMin?'('+v.kougoMin+'分)':'(今回は行いません)'}<br>1. 歩くときや、水泳のクロールのように、右腕を前に振り上げたら、左腕は後ろに振ります。これを交互にくり返します。<br>2. 腕の重さにまかせて、力で振り上げません。<br>3. 腕の動きに合わせて、肩甲骨と胸のまわり(肋骨のあたり)が回るのを感じると、効果が高まります。<br><br>振る速さは、1往復で前振り${Number(v.perMae).toFixed(1)}秒、回転振り${Number(v.perKai).toFixed(1)}秒、交互振り${Number(v.perKou||0.8).toFixed(1)}秒です。画面の絵の切り替えと、手の先の光に合わせます。呼吸は自然にまかせます。`},
   hum:{desc:v=>`お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ${v.count}回、息を長く吐きながら声を響かせます。回数は、声を検出して自動で数えます。`},
   geoRing:{desc:v=>'頭のまわりに、床と水平な輪を思い描きます。大きさは頭が入るくらいから銀河系くらいまで、ご自分の好みで。輪の中心はいつも頭の中心に合わせます。白い光の点を、時計回りに、頭の真後ろを通ってゆっくり動かします。光は頭の中心からいつも同じ距離を保ちます。1つの傾きでゆっくり回したら、輪を45度傾けます。'}
 };
@@ -421,7 +421,7 @@ function estSec(id){
   if(t==='count')return p.minutes*60;
   if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+8.5+p.recover+p.natural+3);
   if(t==='hum')return p.count*3*8+10;
-  if(t==='swai')return 16+(p.maeMin+p.kaitenMin)*60+(p.kaitenMin&&p.maeMin?2:0)+6+8;
+  if(t==='swai')return 16+(p.maeMin+p.kaitenMin+(p.kougoMin||0))*60+6+8;
   if(t==='agni')return 22+p.rounds*(3+3.5+1+p.pumpT+1.2+5)+(p.rounds-1)*p.rest+7;
   if(t==='hand')return 64+p.rounds*5*(p.inT+p.h1+p.outT)+(p.rounds-1)*6.5+6;
   if(t==='geo')return geoSegs(id,p).reduce((a,b)=>a+b.dur,0);
@@ -580,14 +580,14 @@ function closeSheet(){sheet.hidden=true;}
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet();});
 function stepperHTML(fields,vals){
   return fields.map(([k,l,mn,mx,st,u])=>mn==='bool'?`<div class="field"><span>${l}</span><input type="checkbox" data-bool="${k}" ${vals[k]?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>`:`<div class="field"><span>${l}</span><span class="step">
-  <button type="button" data-st="${k}" data-d="-1" aria-label="減らす">−</button><output id="f_${k}">${st===0.1?Number(vals[k]).toFixed(1):vals[k]}</output><button type="button" data-st="${k}" data-d="1" aria-label="増やす">+</button>
+  <button type="button" data-st="${k}" data-d="-1" aria-label="減らす">−</button><output id="f_${k}">${(st===0.1||st===0.2)?Number(vals[k]).toFixed(1):vals[k]}</output><button type="button" data-st="${k}" data-d="1" aria-label="増やす">+</button>
   <span style="width:20px;font-size:14px">${u}</span></span></div>`).join('');
 }
 function bindSteppers(fields,vals,onChange){
   sheetIn.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
     const f=fields.find(x=>x[0]===b.dataset.st);const [k,,mn,mx,st]=f;
     let v=Math.round((vals[k]+st*Number(b.dataset.d))*100)/100;v=Math.min(mx,Math.max(mn,v));
-    vals[k]=v;sheetIn.querySelector('#f_'+k).textContent=st===0.1?v.toFixed(1):v;onChange&&onChange();
+    vals[k]=v;sheetIn.querySelector('#f_'+k).textContent=(st===0.1||st===0.2)?v.toFixed(1):v;onChange&&onChange();
   });
   sheetIn.querySelectorAll('[data-bool]').forEach(c=>c.onchange=()=>{vals[c.dataset.bool]=c.checked?1:0;onChange&&onChange();});
 }
@@ -1018,9 +1018,9 @@ function startHand(name,cfg){
 }
 
 /* ========== スワイショウ(身体) ========== */
-// 絵は Gemini(800x800)。f=腕が前、b=腕が後ろ(横から)、r/l=回転振りで左右にひねった形(正面から)
-const SWAI_IMG={};['f','b','r','l'].forEach(k=>{const im=new Image();im.src='swai-'+k+'.webp';SWAI_IMG[k]=im;});
-const SWAI_HAND={f:[560,325],b:[260,450],r:[305,360],l:[495,360]}; // 手の先(絵の中の点)
+// 絵は Gemini(800x800)。k1/k2=交互振り(横から。k1=手前の腕が前、k2=奥の腕が前)。f=腕が前、b=腕が後ろ(横から)、r/l=回転振りで左右にひねった形(正面から)
+const SWAI_IMG={};['f','b','r','l','k1','k2'].forEach(k=>{const im=new Image();im.src='swai-'+k+'.webp';SWAI_IMG[k]=im;});
+const SWAI_HAND={f:[560,325],b:[260,450],r:[305,360],l:[495,360],k1:[548,248],k2:[560,360]}; // 手の先(絵の中の点)
 function cdBar(frac,label){ // frac=残りの割合(1→0)
   const p=Math.max(0,Math.min(1,frac))*100;
   return `<div class="cdwrap"><div class="cdbar"><i style="width:${p.toFixed(1)}%"></i></div>${label?`<small>${label}</small>`:''}</div>`;}
@@ -1033,13 +1033,16 @@ function drawSwai(W,H,k,glow){
 }
 const SWAI_INTRO=[[0,'それでは、スワイショウを始めます。'],[2.6,'足を肩幅に開いて、まっすぐ立ちましょう。'],[7.2,'ひざは軽くゆるめて、肩と腕の力を抜きます。'],[11.8,'視線は水平に、遠くを見るようにしましょう。']];
 function startSwai(name,cfg){
-  ['swai-intro','swai-mae','swai-kaiten','swai-remind','swai-yukkuri','swai-end'].forEach(k=>sosLoad(k).catch(()=>{}));
-  const MAE=cfg.maeMin*60,KAI=cfg.kaitenMin*60,PM=cfg.perMae||1.3,PK=cfg.perKai||2,TOT=MAE+KAI;
-  let st='intro',t0=0,said={},swung=0,lastSwing=0;
+  ['swai-intro','swai-mae','swai-kaiten','swai-kougo','swai-remind','swai-yukkuri','swai-end'].forEach(k=>sosLoad(k).catch(()=>{}));
+  const MAE=cfg.maeMin*60,KAI=cfg.kaitenMin*60,KOU=(cfg.kougoMin||0)*60,PM=cfg.perMae||1.3,PK=cfg.perKai||2,PO=cfg.perKou||0.8,TOT=MAE+KAI+KOU;
+  const SEQ=[['mae',MAE],['kaiten',KAI],['kougo',KOU]].filter(x=>x[1]>0).map(x=>x[0]);
+  const nextOf=n=>{const i=SEQ.indexOf(n);return i>=0&&i<SEQ.length-1?SEQ[i+1]:'yukkuri';};
+  const PAIR={mae:[PM,'f','b'],kaiten:[PK,'r','l'],kougo:[PO,'k1','k2']};
+  let st='intro',t0=0,said={},swung=0,lastSwing='mae';
   const go=(n,el)=>{st=n;t0=el;said={};};
   const once=(k,f)=>{if(!said[k]){said[k]=1;f();}};
   const mmss=sec=>{sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
-  const first=()=>MAE>0?'mae':KAI>0?'kaiten':'yukkuri';
+  const first=()=>SEQ[0]||'yukkuri';
   const skipBtn=()=>{extraEl.innerHTML='<div class="sosBtns"><button class="small" id="swaiSkip">説明をとばす</button></div>';document.getElementById('swaiSkip').onclick=()=>{sosStop();extraEl.innerHTML='';phaseEl.classList.remove('long');go(first(),clock.el());};};
   // 振り子:per 秒で1往復。前半=片側、後半=反対側。光は切り替わった直後に明るく、だんだん消える
   const swing=(W,H,t,per,a,b)=>{const ph=(t%per)/per,half=ph<0.5,f=half?ph*2:(ph-0.5)*2;drawSwai(W,H,half?a:b,Math.max(0,1-f*1.6));};
@@ -1050,25 +1053,25 @@ function startSwai(name,cfg){
         let line=SWAI_INTRO[0][1];SWAI_INTRO.forEach(([tt,tx])=>{if(t>=tt)line=tx;});
         phaseEl.classList.add('long');phaseEl.textContent=line;subEl.textContent='';drawSwai(W,H,'f',0);
         if(t>=(S.settings.voice?16:10)){phaseEl.classList.remove('long');extraEl.innerHTML='';go(first(),el);}
-      }else if(st==='mae'||st==='kaiten'){
-        const isMae=st==='mae',D=isMae?MAE:KAI;
-        once('v',()=>sosSay(isMae?'swai-mae':'swai-kaiten'));
+      }else if(PAIR[st]){
+        const D=st==='mae'?MAE:st==='kaiten'?KAI:KOU,[per,a,b]=PAIR[st];
+        once('v',()=>sosSay('swai-'+st));
         if(TOT>=60&&swung+t>=TOT/2)once2('rem',()=>sosSay('swai-remind'));
-        phaseEl.classList.add('long');phaseEl.innerHTML=isMae?'前振り<br><small>腕の重さにまかせて、前と後ろに</small>':'回転振り<br><small>腰をひねって、腕を巻きつけるように</small>';
+        phaseEl.classList.add('long');phaseEl.innerHTML={mae:'前振り<br><small>腕の重さにまかせて、前と後ろに</small>',kaiten:'回転振り<br><small>腰をひねって、腕を巻きつけるように</small>',kougo:'交互振り<br><small>片腕ずつ、前と後ろに</small>'}[st];
         subEl.innerHTML=cdBar(1-t/D,'');
-        if(isMae)swing(W,H,t,PM,'f','b');else swing(W,H,t,PK,'r','l');
-        if(t>=D){swung+=D;lastSwing=isMae?0:1;phaseEl.classList.remove('long');go(isMae&&KAI>0?'kaiten':'yukkuri',el);}
+        swing(W,H,t,per,a,b);
+        if(t>=D){swung+=D;lastSwing=st;phaseEl.classList.remove('long');go(nextOf(st),el);}
       }else if(st==='yukkuri'){once('v',()=>sosSay('swai-yukkuri'));
         phaseEl.textContent='だんだん小さく、ゆっくり止めていきます';subEl.textContent='';
-        const per=(lastSwing?PK:PM)*(1+t/3); // だんだんゆっくり
-        if(t<6){if(lastSwing)swing(W,H,t,per,'r','l');else swing(W,H,t,per,'f','b');}else drawSwai(W,H,lastSwing?'r':'f',0);
+        const [p0,a,b]=PAIR[lastSwing],per=p0*(1+t/3); // だんだんゆっくり
+        if(t<6)swing(W,H,t,per,a,b);else drawSwai(W,H,a,0);
         if(t>=8)go('end',el);
       }else if(st==='end'){once('v',()=>sosSay('swai-end'));
         phaseEl.textContent='おつかれさまでした';subEl.textContent='体の中の、じんわりとした感覚を味わいましょう';drawSwai(W,H,'f',0);
         if(t>=8)r.end();
       }
     },
-    end(){finish(`前振り ${cfg.maeMin}分 ・ 回転振り ${cfg.kaitenMin}分`);},
+    end(){finish(`前振り ${cfg.maeMin}分 ・ 回転振り ${cfg.kaitenMin}分 ・ 交互振り ${cfg.kougoMin||0}分`);},
     cleanup(){setTimeout(sosStop,6000);},
     summary(){sosStop();return '';}
   };
