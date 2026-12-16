@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v100',APP_DATE='2026-12-16';
+const APP_VERSION='v101',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -606,12 +606,12 @@ function openSheet(id){
   }
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>${p.name}</h2><div class="meta" style="color:var(--sub);font-size:14px">${p.tag}</div>
+  <button class="fill bigbtn" id="shStart" style="margin-top:12px">始める</button>${safety}
   <div id="shDesc"></div>
   <details open><summary>設定(秒数・回数)</summary>${stepperHTML(fields,vals)}
   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="small" id="shDefault">はじめの値に戻す</button><button class="small" id="shDetClose">閉じる</button></div></details>
   ${p.type==='aware'||p.type==='geo'||p.type==='wimhof'||p.type==='hand'?envRow((S.envSel||{})[id]||'')+(p.type==='aware'?'<p class="note">声を文字にするときは、環境音もマイクに入ることがあります。小さめにしてください。</p>':''):''}
-  <div class="total" id="shTotal"></div>${safety}
-  <button class="fill bigbtn" id="shStart">始める</button>
+  <div class="total" id="shTotal"></div>
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
   ${p.type==='aware'?'<button class="bigbtn" id="shAwareLog">これまでの気づきの記録</button><button class="bigbtn" id="shAwareDict">領域を判定する言葉(辞書)を編集</button>':''}`;
   const upd=(changed)=>{if(changed){S.params[id]=Object.assign({},vals);save();}
@@ -1859,6 +1859,7 @@ function openMedSheet(pid){
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>${pr?esc(pr.name):'タイマー瞑想'}</h2>
   <p class="note">時間を選んで座ります。始まりと終わりには、設定の「始まりと終わりの音」が鳴ります。</p>
+  <button class="fill bigbtn" id="mStart">始める</button>
   <label class="set">時間</label>
   <div class="chips" id="mChips">${MED_PRESET_MIN.map(m=>`<button data-min="${m}">${m?m+'分':'無制限'}</button>`).join('')}</div>
   <div class="field"><span>自分で決める</span><span class="step"><button type="button" data-st="min" data-d="-1">−</button><output id="f_min"></output><button type="button" data-st="min" data-d="1">+</button><span style="width:20px;font-size:14px">分</span></span></div>
@@ -1876,7 +1877,6 @@ function openMedSheet(pid){
   <div class="field"><span>残り時間を数字で出す<br><small class="note" style="margin:0">切ると、円の進み方だけで時間を表します</small></span><input type="checkbox" id="mDigital" ${c.digital?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="mDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   ${envRow(c.env||'','mEnv')}
-  <button class="fill bigbtn" id="mStart">始める</button>
   <label class="set" for="mName">この設定を保存する名前</label>
   <input type="text" id="mName" value="${pr?esc(pr.name):''}" placeholder="例:朝の10分">
   <button class="bigbtn" id="mSave">${pr?'この設定に上書き保存':'「自分の瞑想」に保存'}</button>
@@ -1924,6 +1924,7 @@ function eoCfg(){return S.envOnly=Object.assign({id:'sea',min:30,fade:0,dark:0},
 function openEnvOnlySheet(){const c=eoCfg();
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>環境音</h2>
+  <button class="fill bigbtn" id="eoGo" style="margin-top:12px">始める</button>
   <label class="set" for="eoSel">流す音</label>
   <div class="row" style="flex-wrap:nowrap"><select id="eoSel" style="flex:1">${ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===c.id?'selected':''}>${l}</option>`).join('')}</select><button class="small" id="eoSelTry">試す</button></div>
   <label class="set">聞く時間</label>
@@ -1933,7 +1934,6 @@ function openEnvOnlySheet(){const c=eoCfg();
   <h3 style="margin:16px 0 4px">眠る前に使うとき</h3>
   <label class="set" for="eoFade">音をだんだん小さくする</label><select id="eoFade">${BO_FADE.map(([k,l])=>`<option value="${k}" ${k===c.fade?'selected':''}>${l}</option>`).join('')}</select>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="eoDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
-  <button class="fill bigbtn" id="eoGo">始める</button>
   <p class="note">設定は覚えておきます。</p>`;
   const $=i=>document.getElementById(i);let free=!BO_MIN.includes(c.min);
   const showChips=()=>{sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.classList.toggle('on',b.dataset.em==='free'?free:(!free&&Number(b.dataset.em)===c.min)));$('eoFree').style.display=free?'':'none';};
@@ -1971,6 +1971,7 @@ function startEnvOnly(cfg){
 function openBinOnlySheet(){const c=boCfg();
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>バイノーラルビート</h2>
+  <button class="fill bigbtn" id="boGo" style="margin-top:12px">始める</button>
   <label class="set">聞く時間</label>
   <div class="chips" id="boChips">${BO_MIN.map(m=>`<button data-bm="${m}">${m}分</button>`).join('')}<button data-bm="free">自由</button></div>
   <div class="field" id="boFree"><span>自由に決める(1〜120分)</span><span class="row" style="gap:6px;align-items:center"><input type="number" id="boMin" min="1" max="120" step="1" value="${c.min}" style="width:5em;font-size:18px;padding:4px 6px">分</span></div>
@@ -1978,7 +1979,6 @@ function openBinOnlySheet(){const c=boCfg();
   <h3 style="margin:16px 0 4px">眠る前に使うとき</h3>
   <label class="set" for="boFade">音をだんだん小さくする</label><select id="boFade">${BO_FADE.map(([k,l])=>`<option value="${k}" ${k===c.fade?'selected':''}>${l}</option>`).join('')}</select>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="boDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
-  <button class="fill bigbtn" id="boGo">始める</button>
   <p class="note">イヤホンなしでも、うなりは聞こえます。設定は覚えておきます。</p>`;
   const $=i=>document.getElementById(i);let trying=false,free=!BO_MIN.includes(c.min);
   const showChips=()=>{sheetIn.querySelectorAll('#boChips button').forEach(b=>b.classList.toggle('on',b.dataset.bm==='free'?free:(!free&&Number(b.dataset.bm)===c.min)));$('boFree').style.display=free?'':'none';};
@@ -2106,6 +2106,8 @@ function openGMSheet(id){
   const sc=GM.find(x=>x.id===id);if(!sc)return;const c=gmCfg(sc);
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>${esc(sc.title)}</h2><div class="meta" style="color:var(--sub);font-size:14px" id="gMeta">約${Math.round(gmSec(sc)/60/(GM_EFT.includes(sc.id)?(c.rate||1):1))}分${sc.sleep?' ・ 眠る前用':''}</div>
+  <button class="fill bigbtn" id="gStart" style="margin-top:12px">始める</button>
+  ${GM_REPEAT[sc.id]?`<button class="bigbtn" id="gSkip" style="margin-top:8px">説明を省いて始める</button><p class="note" style="margin-top:4px">「${esc(GM_REPEAT[sc.id])}」から始まります。</p>`:''}
   <p>${esc(sc.aim)}</p>
   ${GM_PICS[sc.id]&&GM_PICS[sc.id].strip?`<img src="${GM_PICS[sc.id].strip}" alt="取り出す・丸める・持ち上げる・空へ放す、の流れの絵" style="width:100%;height:auto;border-radius:10px;margin:4px 0 8px">`:''}
   ${sc.sleep?'<p class="note">途中で眠ってもかまいません。終わりの鐘は鳴らさず、声のあと'+sc.fade+'分かけてバイノーラルの音を小さくして止めます。</p>':''}
@@ -2116,8 +2118,6 @@ function openGMSheet(id){
   ${GM_EFT.includes(sc.id)?`<div class="field"><span>話す速さと間<br><small class="note" style="margin:0">慣れてきたら速くできます。言葉の間も同じ割合で短くなります</small></span><span class="row" style="flex-wrap:nowrap;gap:6px;align-items:center"><button class="small" id="gRm" aria-label="遅く">−</button><output id="gRv" style="min-width:3.6em;text-align:center">${(c.rate||1).toFixed(1)}倍</output><button class="small" id="gRp" aria-label="速く">＋</button></span></div>`:''}
   <div class="field"><span>案内の言葉を文字でも出す</span><input type="checkbox" id="gText" ${c.text?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="gDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
-  <button class="fill bigbtn" id="gStart">始める</button>
-  ${GM_REPEAT[sc.id]?`<button class="bigbtn" id="gSkip" style="margin-top:8px">説明を省いて始める</button><p class="note" style="margin-top:4px">「${esc(GM_REPEAT[sc.id])}」から始まります。</p>`:''}
   <p class="note">イヤホンなしでも、うなりは聞こえます。設定はこの台本ごとに覚えます。</p>`;
   const $=i=>document.getElementById(i);let trying=false;
   const read=()=>{c.bin=$('gBin').checked?1:0;c.car=Number($('gCar').value);c.b0=Number($('gB0').value);c.b1=Number($('gB1').value);c.ramp=Number($('gRamp').value);S.settings.binVol=Number($('gVol').value);
