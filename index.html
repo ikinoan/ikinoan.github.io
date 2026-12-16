@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v94',APP_DATE='2026-12-16';
+const APP_VERSION='v96',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -2138,8 +2138,14 @@ function drawBall(r,t){ // 放した玉: 頭の上から空へ昇り、小さく
   const x=x0+(x1-x0)*e,y=y0+(y1-y0)*e,rad=r.w*0.05*(1-0.85*e),al=1-k;
   if(al<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,`rgba(120,120,120,${0.85*al})`);g.addColorStop(1,'rgba(150,150,150,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();}
-function startGM(sc,cfg){
-  const dark=document.getElementById('darkCover'),L=(sc.heart&&cfg.noHeart)?sc.lines.filter(x=>!x.t.startsWith('心臓が')):sc.lines,total=gmSec({lines:L});
+// 「もう一度繰り返す」で始める行(EFT)。この文で始まる行から、もう一度流す
+const GM_REPEAT={s12:'今、手放したい感情を、一つ選んでください。',s13:'申し訳ないと感じている、あの出来事を、一つ思い出してください。',s14:'では、目を閉じて、子どもの頃の自分を、思い浮かべてみます。'};
+function startGM(sc,cfg,again){
+  const dark=document.getElementById('darkCover');
+  let L=(sc.heart&&cfg.noHeart)?sc.lines.filter(x=>!x.t.startsWith('心臓が')):sc.lines;
+  const repIx=GM_REPEAT[sc.id]?L.findIndex(x=>x.t===GM_REPEAT[sc.id]):-1;
+  if(again&&repIx>0)L=L.slice(repIx);
+  const total=gmSec({lines:L});
   let i=-1,mode='wait',until=0.5,aud=null,pre=null,missing=0,lastB=-1,darkT=null,logged=false,fadeEnd=0;
   const PIC=GM_PICS[sc.id];let picOn=false,picIx=-1,picPrev=-1,picT=0,picMode='',picLine=-2;
   if(PIC)PIC.imgs.forEach(picLoad);
@@ -2200,7 +2206,9 @@ function startGM(sc,cfg){
     onResume(){if(aud&&mode==='voice'&&!aud.done)try{aud.start();}catch(e){}BIN.level(1,1);},
     logIt(){if(logged)return 0;logged=true;const sec=Math.max(0,Math.round(clock.el()));if(sec>=30){S.medLog.push({d:todayStr(),sec});S.medLog=S.medLog.slice(-1000);save();}return sec;},
     result(sec){const st=medStats();return `${esc(sc.title)} ${fmtMin(sec)}<br><span class="hist">今日の合計 ${Math.round(st.today/60)}分 ・ 続けて ${st.streak}日</span>`;},
-    end(){dark.hidden=true;BIN.stop();const sec=r.logIt();finish(r.result(sec));renderList();},
+    end(){dark.hidden=true;BIN.stop();const sec=r.logIt();
+      finish(r.result(sec)+(repIx>0?'<br><button class="small fill" id="gmAgain" style="margin-top:8px">もう一度繰り返す</button>':''));renderList();
+      const b=document.getElementById('gmAgain');if(b)b.onclick=()=>{closeRun();startGM(sc,cfg,true);};},
     cleanup(){dark.hidden=true;try{aud&&aud.stop();}catch(e){}BIN.stop(true);},
     summary(){dark.hidden=true;try{aud&&aud.stop();}catch(e){}BIN.stop();const sec=r.logIt();setTimeout(renderList,0);return r.result(sec);}
   };
