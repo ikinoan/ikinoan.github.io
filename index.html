@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v101',APP_DATE='2026-12-16';
+const APP_VERSION='v102',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -2283,6 +2283,27 @@ function initSettings(){
 if(S.tab==='geo'||S.tab==='aware'){S.workSeg=S.tab;S.tab='work';}
 renderList();renderMine();initSettings();
 showTab(['rec','list','medi','work','body','mine','set'].includes(S.tab)?S.tab:'rec');
+/* ========== ウィジェットから練習を直接開く(アドレスの末尾 ?open=〇〇) v102 ==========
+   例: ?open=p478(4-7-8呼吸) ?open=s2b(ボディスキャン眠る前用) ?open=timer(タイマー瞑想) ?open=medi(タブだけ) */
+(function(){
+  let id='';
+  try{id=new URLSearchParams(location.search).get('open')||'';}catch(e){}
+  if(!id)return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){} // 再読み込みでまた開かないように消す
+  try{
+    if(id==='timer'){S.mediSeg='timer';save();renderList();showTab('medi');openMedSheet(null);return;}
+    const sc=GM.find(x=>x.id===id);
+    if(sc){S.mediSeg=GM_EFT.includes(id)?'eft':'gm';save();renderList();showTab('medi');openGMSheet(id);return;}
+    const p=P[id];
+    if(p){
+      let t='list';
+      if(BODY_GROUPS.includes(p.group))t='body';
+      else if(p.type==='geo'||p.type==='aware'){t='work';S.workSeg=p.type;save();renderList();}
+      showTab(t);openSheet(id);return;
+    }
+    if(['rec','list','medi','work','body','mine','set'].includes(id))showTab(id);
+  }catch(e){}
+})();
 /* ========== PWA(電波なしでも動く) ========== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
 </script>
