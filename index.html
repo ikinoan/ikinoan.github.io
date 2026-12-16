@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v97',APP_DATE='2026-12-16';
+const APP_VERSION='v98',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -2113,6 +2113,7 @@ function openGMSheet(id){
   <div class="field"><span>案内の言葉を文字でも出す</span><input type="checkbox" id="gText" ${c.text?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="gDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <button class="fill bigbtn" id="gStart">始める</button>
+  ${GM_REPEAT[sc.id]?`<button class="bigbtn" id="gSkip" style="margin-top:8px">説明を省いて始める</button><p class="note" style="margin-top:4px">「${esc(GM_REPEAT[sc.id])}」から始まります。</p>`:''}
   <p class="note">イヤホンなしでも、うなりは聞こえます。設定はこの台本ごとに覚えます。</p>`;
   const $=i=>document.getElementById(i);let trying=false;
   const read=()=>{c.bin=$('gBin').checked?1:0;c.car=Number($('gCar').value);c.b0=Number($('gB0').value);c.b1=Number($('gB1').value);c.ramp=Number($('gRamp').value);S.settings.binVol=Number($('gVol').value);
@@ -2121,13 +2122,14 @@ function openGMSheet(id){
     $('gTry').onclick=()=>{read();if(trying){BIN.stop();trying=false;$('gTry').textContent='試しに鳴らす';}else{BIN.start(c.car,c.b0,S.settings.binVol);trying=true;$('gTry').textContent='止める';}};
     $('gDef').onclick=()=>{BIN.stop(true);trying=false;Object.assign(c,{car:sc.bin.car,b0:sc.bin.b0,b1:sc.bin.b1,ramp:sc.bin.ramp});$('gOpt').innerHTML=gmOptHTML(c);bind();read();};};
   bind();read();
-  if($('gRm')){const setR=d=>{c.rate=Math.round(Math.min(2,Math.max(0.8,(c.rate||1)+d))*10)/10;$('gRv').textContent=c.rate.toFixed(1)+'倍';
+  if($('gRm')){const setR=d=>{c.rate=Math.round(Math.min(1.8,Math.max(0.8,(c.rate||1)+d))*10)/10;$('gRv').textContent=c.rate.toFixed(1)+'倍';
       $('gMeta').textContent=`約${Math.round(gmSec(sc)/60/c.rate)}分`;};
     $('gRm').onclick=()=>setR(-0.2);$('gRp').onclick=()=>setR(0.2);}
   const save2=()=>{S.gm[sc.id]=Object.assign({},read());save();};
   const envOff=bindEnvRow('gEnv',()=>read());
   $('shClose').onclick=()=>{envOff();BIN.stop(true);save2();renderList();closeSheet();};
   $('gStart').onclick=()=>{envOff();BIN.stop(true);save2();renderList();closeSheet();audio();startGM(sc,Object.assign({},c));};
+  if($('gSkip'))$('gSkip').onclick=()=>{envOff();BIN.stop(true);save2();renderList();closeSheet();audio();startGM(sc,Object.assign({},c),true);};
   sheet.hidden=false;sheetIn.scrollTop=0;
 }
 /* 誘導瞑想の挿し絵(行の始まりの文字で場面を決める) */
@@ -2150,7 +2152,7 @@ function startGM(sc,cfg,again){
   let L=(sc.heart&&cfg.noHeart)?sc.lines.filter(x=>!x.t.startsWith('心臓が')):sc.lines;
   const repIx=GM_REPEAT[sc.id]?L.findIndex(x=>x.t===GM_REPEAT[sc.id]):-1;
   if(again&&repIx>0)L=L.slice(repIx);
-  const RATE=GM_EFT.includes(sc.id)?(cfg.rate||1):1; // EFTの話す速さ(言葉の間も同じ割合で縮める)
+  const RATE=GM_EFT.includes(sc.id)?Math.min(1.8,cfg.rate||1):1; // EFTの話す速さ(言葉の間も同じ割合で縮める)
   const total=gmSec({lines:L})/RATE;
   let i=-1,mode='wait',until=0.5,aud=null,pre=null,missing=0,lastB=-1,darkT=null,logged=false,fadeEnd=0;
   const PIC=GM_PICS[sc.id];let picOn=false,picIx=-1,picPrev=-1,picT=0,picMode='',picLine=-2;
