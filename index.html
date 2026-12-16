@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v98',APP_DATE='2026-12-16';
+const APP_VERSION='v99',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -461,14 +461,29 @@ const PHASE_SOUNDS={
   none:{name:'鳴らさない'}
 };
 function playStartEnd(){(SOUNDS[S.settings.startEnd]||SOUNDS.none).play();}
+/* ========== 声の鳴らし方(v99から、すべての声で共通) ==========
+   声は「再生器(Audio)を声のファイルごとに1つ作り、閉じずに使い回す」鳴らし方で鳴らす。
+   ・Web Audio(音を合成するしくみ)で鳴らすと、Android のスマホでは同じファイルでもはっきり小さく鳴る(v98まで)。
+   ・以前の「ぶちっ」という音は、1行ごとに再生器を作っては閉じていたのが原因で、この鳴らし方そのものの問題ではない。
+   ・声の抜けを防ぐため、練習を始めるときにその練習の声を先に読み込む。
+   くわしい経緯は案件メモ「声の鳴らし方(v99)」。新しい声もこの VOX で鳴らすこと。 */
+const VOX={els:{},
+  get(url){let a=this.els[url];if(!a){a=new Audio();a.preload='auto';a.src=url;this.els[url]=a;try{a.load();}catch(e){}}return a;},
+  load(url){const a=this.get(url);if(a.readyState>=3)return Promise.resolve(a);
+    return new Promise((ok,ng)=>{const t=setTimeout(()=>ok(a),8000);
+      a.addEventListener('canplaythrough',()=>{clearTimeout(t);ok(a);},{once:true});
+      a.addEventListener('error',()=>{clearTimeout(t);delete VOX.els[url];ng();},{once:true});});},
+  prep(a,rate){a.volume=S.settings.voiceVol;const r=rate||1;a.defaultPlaybackRate=r;a.playbackRate=r;a.preservesPitch=true;a.webkitPreservesPitch=true;a.mozPreservesPitch=true;},
+  play(url,opt){opt=opt||{};const a=this.get(url);try{a.pause();a.currentTime=0;}catch(e){}
+    this.prep(a,opt.rate);a.onended=opt.onend||null;a.onerror=opt.onerr||null;
+    const p=a.play();if(p&&p.catch)p.catch(()=>{});return a;}
+};
 /* 声の案内(吸って・はいて・とめて)。オンのときは、切り替えの音の代わりに声を出す */
 const VOICE_FILE={in:'wh-suu.mp3',out:'wh-hai.mp3',hold:'wh-tome.mp3'}; // Lora の声(v59から)
 const VOICE_KEY={in:'in',out:'out',h1:'hold',h2:'hold'};
-const voiceAud={};
 function sayVoice(kind){
   const k=VOICE_KEY[kind];if(!k||!S.settings.voice||(R&&R.noVoice))return false;
-  try{let a=voiceAud[k];if(!a){a=voiceAud[k]=new Audio(VOICE_FILE[k]);a.preload='auto';}
-    a.pause();a.currentTime=0;a.volume=S.settings.voiceVol;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;}catch(e){return false;}
+  try{VOX.play(VOICE_FILE[k]);return true;}catch(e){return false;}
 }
 function cue(kind){
   const ps=S.settings.phase;
@@ -1129,18 +1144,12 @@ function startAgni(name,cfg){
 
 /* ========== SOS(パニック発作など、苦しいときに) ========== */
 // 声は Lora で録ったもの(sos-〇〇.mp3)。ファイルが無いときは文字だけで進む。
-const sosBuf={};
-function sosLoad(k){const ac=audio();if(!ac)return Promise.reject();
-  if(!sosBuf[k])sosBuf[k]=fetch(k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
-    .then(ab=>new Promise((ok,ng)=>{const pr=ac.decodeAudioData(ab,ok,ng);if(pr&&pr.then)pr.then(ok,ng);}))
-    .catch(e=>{delete sosBuf[k];throw e;});
-  return sosBuf[k];}
-let sosSrc=null,sosTok=0;
-function sosSay(k){if(!S.settings.voice)return;const tok=++sosTok,myR=R;
-  sosLoad(k).then(buf=>{if(tok!==sosTok||R!==myR||!R)return;const ac=audio();try{if(sosSrc)sosSrc.stop();}catch(e){}
-    const g=ac.createGain();g.gain.value=S.settings.voiceVol;g.connect(ac.destination);
-    const src=ac.createBufferSource();src.buffer=buf;src.connect(g);sosSrc=src;src.start();}).catch(()=>{});}
-function sosStop(){sosTok++;try{if(sosSrc)sosSrc.stop();}catch(e){}sosSrc=null;}
+// SOS・優しい手・アグニサーラ・スワイショウの声(VOX で鳴らす。先に読み込んでおく)
+function sosLoad(k){return VOX.load(k+'.mp3');}
+let sosCur=null;
+function sosSay(k){if(!S.settings.voice)return;try{if(sosCur&&sosCur!==VOX.get(k+'.mp3'))sosCur.pause();}catch(e){}
+  sosCur=VOX.play(k+'.mp3');}
+function sosStop(){try{if(sosCur)sosCur.pause();}catch(e){}sosCur=null;}
 const SOS_GROUND=[['見えるものを 5つ','心の中で名前を言ってみましょう。ひとつでも大丈夫です。','sos-g5',19],
   ['聞こえる音を 4つ','探してみましょう。ひとつでも大丈夫です。','sos-g4',14],
   ['体が触れているものを 3つ','感じてみましょう。足の裏、背中、手。','sos-g3',14],
@@ -1266,24 +1275,16 @@ document.getElementById('btnHelp').onclick=openHelp;
 
 /* ヴィム・ホフ法の声(Lora)。誘導瞑想と同じ Web Audio のしくみで鳴らす(スマホで声が抜けないように、始める前に全部読み込む) */
 const WH_KEYS=['intro','suu','hai','suu3','hai3','ookiku','hakikiru','tome3','tap','ein2','shibaraku','modosu'];
-const whBuf={};let whTok=0,whSrc=null;
-function whLoad(k){const ac=audio();if(!ac)return Promise.reject();
-  if(!whBuf[k])whBuf[k]=fetch('wh-'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
-    .then(ab=>new Promise((ok,ng)=>{const pr=ac.decodeAudioData(ab,ok,ng);if(pr&&pr.then)pr.then(ok,ng);}))
-    .catch(e=>{delete whBuf[k];throw e;});
-  return whBuf[k];}
+let whTok=0,whCur=null;
+function whLoad(k){return VOX.load('wh-'+k+'.mp3');}
 function whPreload(){WH_KEYS.forEach(k=>whLoad(k).catch(()=>{}));}
 function whOn(){return S.settings.voice&&!(R&&R.noVoice);}
 function whSay(k,next){
   if(!whOn())return false;const tok=++whTok;const myR=R;
-  whLoad(k).then(buf=>{if(tok!==whTok||R!==myR||!R||R.done)return;const ac=audio();
-    try{if(whSrc)whSrc.stop();}catch(e){}
-    const g=ac.createGain();g.gain.value=S.settings.voiceVol;g.connect(ac.destination);
-    const src=ac.createBufferSource();src.buffer=buf;src.connect(g);whSrc=src;
-    src.onended=()=>{if(whSrc===src)whSrc=null;if(next&&tok===whTok&&R===myR&&R&&!R.done)whSay(next);};
-    src.start();}).catch(()=>{});
+  try{if(whCur)whCur.pause();}catch(e){}
+  whCur=VOX.play('wh-'+k+'.mp3',{onend:()=>{if(next&&tok===whTok&&R===myR&&R&&!R.done)whSay(next);}});
   return true;}
-function whStop(){whTok++;try{if(whSrc)whSrc.stop();}catch(e){}whSrc=null;}
+function whStop(){whTok++;try{if(whCur)whCur.pause();}catch(e){}whCur=null;}
 const AGNI_CARD_WARN='<br><b>朝の空腹時に行います。女性の方は、妊娠中・生理中は行わないでください。</b>高血圧・心臓の病気・胃潰瘍・ヘルニアのある方、パニック障害のある方も行わないでください。';
 const WH_CARD_WARN='<br><b>パニック障害のある方は、行わないでください。</b>わざと過呼吸を起こすので、発作と似た症状(しびれ、めまい、現実感がなくなる感じ)が出ます。不安障害のある方も避けてください。'; // 一覧のカードの最後に出す注意(開いた説明画面では、注意の枠に同じ文がある)
 function startWimHof(name,cfg){
@@ -2144,7 +2145,8 @@ function drawBall(r,t){ // 放した玉: 頭の上から空へ昇り、小さく
   const x=x0+(x1-x0)*e,y=y0+(y1-y0)*e,rad=r.w*0.05*(1-0.85*e),al=1-k;
   if(al<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,`rgba(120,120,120,${0.85*al})`);g.addColorStop(1,'rgba(150,150,150,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();}
-const GM_EL={el:null,g:null,cur:null}; // 速さを変えるときに使い回す再生器
+let GM_P=null; // 誘導瞑想の声の再生器2つ(閉じずに使い回す)
+function GM_PLAYERS(){if(!GM_P)GM_P=[0,1].map(()=>{const a=new Audio();a.preload='auto';return a;});return GM_P;}
 // 「もう一度繰り返す」で始める行(EFT)。この文で始まる行から、もう一度流す
 const GM_REPEAT={s12:'今、手放したい感情を、一つ選んでください。',s13:'申し訳ないと感じている、あの出来事を、一つ思い出してください。',s14:'では、目を閉じて、子どもの頃の自分を、思い浮かべてみます。'};
 function startGM(sc,cfg,again){
@@ -2154,52 +2156,33 @@ function startGM(sc,cfg,again){
   if(again&&repIx>0)L=L.slice(repIx);
   const RATE=GM_EFT.includes(sc.id)?Math.min(1.8,cfg.rate||1):1; // EFTの話す速さ(言葉の間も同じ割合で縮める)
   const total=gmSec({lines:L})/RATE;
-  let i=-1,mode='wait',until=0.5,aud=null,pre=null,missing=0,lastB=-1,darkT=null,logged=false,fadeEnd=0;
+  let i=-1,mode='wait',until=0.5,aud=null,missing=0,lastB=-1,darkT=null,logged=false,fadeEnd=0;
   const PIC=GM_PICS[sc.id];let picOn=false,picIx=-1,picPrev=-1,picT=0,picMode='',picLine=-2;
   if(PIC)PIC.imgs.forEach(picLoad);
   const picScene=k=>{if(!PIC||k<0)return null;const t=L[k].t;if(t.startsWith(PIC.end))return 'end';const f=PIC.scenes.find(x=>t.startsWith(x[0]));return f||'keep';};
   const vol=()=>S.settings.voiceVol;
   const lineDone=(k,extra)=>{if(k!==i||mode!=='voice')return;mode='wait';until=clock.el()+((extra||0)+L[k].p)/RATE;};
-  /* 声は鐘やバイノーラルと同じ音の仕組み(Web Audio)で鳴らす。
-     1行ごとに再生器を開け閉めすると、スマホで「ぶちっ」と鳴ることがあるため。 */
-  const bufCache={};
-  const loadBuf=k=>{const url=(sc.dir||GM_DIR)+L[k].f+'.mp3';
-    if(!bufCache[url])bufCache[url]=fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
-      .then(ab=>new Promise((ok,ng)=>{const ac=audio();if(!ac)return ng();const pr=ac.decodeAudioData(ab,ok,ng);if(pr&&pr.then)pr.then(ok,ng);}));
-    return bufCache[url];};
-  function voice(buf,k){ // 一時停止・再開できる声の再生
-    const ac=audio(),g=ac.createGain();g.gain.value=0;g.connect(ac.destination);
-    const o={k,buf,g,src:null,off:0,t0:0,done:false,_failed:false};
-    o.start=()=>{const src=ac.createBufferSource();src.buffer=buf;src.connect(g);const t=ac.currentTime;
-      g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol(),t+0.02);
-      src.onended=()=>{if(o.src===src&&!o.paused){o.done=true;lineDone(k);}};src.start(t,o.off);o.src=src;o.t0=t-o.off;o.paused=false;};
-    o.pause=()=>{if(!o.src||o.done)return;const t=ac.currentTime;o.off=Math.min(buf.duration,t-o.t0);o.paused=true;
-      g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+0.03);const s0=o.src;setTimeout(()=>{try{s0.stop();}catch(e){}},50);};
-    o.stop=()=>{o.pause();o.done=true;};
-    return o;}
-  /* 速さを変えるとき(1.0倍以外)は、声の高さを変えずに速さを変えられる再生器を1つだけ使い回す */
-  function voiceEl(k){
-    const ac=audio(),url=(sc.dir||GM_DIR)+L[k].f+'.mp3';
-    if(!GM_EL.el){const el=new Audio();el.preload='auto';GM_EL.el=el;try{GM_EL.g=ac.createGain();GM_EL.g.gain.value=0;ac.createMediaElementSource(el).connect(GM_EL.g);GM_EL.g.connect(ac.destination);}catch(e){GM_EL.g=null;}}
-    const el=GM_EL.el,g=GM_EL.g,o={k,done:false,paused:false,set:false};GM_EL.cur=o;
-    const fade=(v,sec)=>{if(g){const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+sec);}else el.volume=v;};
-    el.onended=()=>{if(GM_EL.cur===o&&!o.paused){o.done=true;lineDone(k);}};
-    el.onerror=()=>{if(GM_EL.cur===o&&!o.done){o.done=true;missing++;lineDone(k,L[k].t.length/4);}};
-    o.start=()=>{if(!o.set){o.set=true;el.src=url;}
-      el.playbackRate=RATE;el.defaultPlaybackRate=RATE;el.preservesPitch=true;el.webkitPreservesPitch=true;el.mozPreservesPitch=true;
-      fade(vol(),0.02);o.paused=false;const p=el.play();if(p&&p.catch)p.catch(()=>{});};
-    o.pause=()=>{if(o.done)return;o.paused=true;fade(0,0.03);setTimeout(()=>{if(o.paused)try{el.pause();}catch(e){}},50);};
+  /* 声は VOX と同じ鳴らし方(再生器 Audio)。誘導瞑想は行ごとにファイルがちがうので、
+     再生器を2つだけ作って交互に使い回す(閉じない)。片方で鳴らしている間に、もう片方で次の行を読み込む */
+  const GMP=GM_PLAYERS();
+  const urlOf=k=>(sc.dir||GM_DIR)+L[k].f+'.mp3';
+  const preload=k=>{if(k<L.length){const a=GMP[k%2];if(a._url!==urlOf(k)){a._url=urlOf(k);a.src=a._url;try{a.load();}catch(e){}}}};
+  preload(0); // 最初の行を、始める前の5秒の間に読み込んでおく
+  function voice(k){ // 一時停止・再開できる声の再生
+    const a=GMP[k%2],o={k,done:false,paused:false,started:false};
+    preload(k);
+    a.onended=()=>{if(aud===o&&!o.paused){o.done=true;lineDone(k);}};
+    a.onerror=()=>{if(aud===o&&!o.done){o.done=true;missing++;lineDone(k,L[k].t.length/4);}};
+    o.start=()=>{if(!o.started){o.started=true;try{a.currentTime=0;}catch(e){}}VOX.prep(a,RATE);o.paused=false;
+      const p=a.play();if(p&&p.catch)p.catch(()=>{});};
+    o.pause=()=>{if(o.done)return;o.paused=true;try{a.pause();}catch(e){}};
     o.stop=()=>{o.pause();o.done=true;};
     return o;}
   function play(k){
     const x=L[k];mode='voice';
     if(cfg.text){phaseEl.textContent=x.t;phaseEl.classList.add('long');}
-    aud=null;
-    if(RATE!==1){aud=voiceEl(k);if(!clock.paused)aud.start();else aud.paused=true;
-      if(k+1<L.length)fetch((sc.dir||GM_DIR)+L[k+1].f+'.mp3').catch(()=>{});return;}
-    loadBuf(k).then(buf=>{if(k!==i||mode!=='voice')return;aud=voice(buf,k);if(!clock.paused)aud.start();else aud.paused=true;})
-      .catch(()=>{missing++;lineDone(k,x.t.length/4);});
-    if(k+1<L.length)loadBuf(k+1).catch(()=>{});
+    aud=voice(k);if(!clock.paused)aud.start();else aud.paused=true;
+    preload(k+1); // 次の行を、もう片方の再生器で読み込んでおく
   }
   const r={
     prep:5,silentStart:!!sc.sleep,quietEnd:!!sc.sleep,env:cfg.env||'',
