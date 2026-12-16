@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v93',APP_DATE='2026-12-16';
+const APP_VERSION='v94',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -1661,7 +1661,9 @@ function startAware(name,cfg){
   const items=[];const startAt=new Date();
   let mode='ask',askT=0,rec=null,recOn=false,useSTT=!!(cfg.stt&&SR),lastVoice=0,lastText='',lastTextT=0,note='';
   let stream=null,an=null,buf=null,thr=-45,calib=[],volMode=false,aboveV=0;
-  const q1=new Audio('gestalt-q.mp3'),q2=new Audio('gestalt-q2.mp3'); // 最初の問いかけ/途中の声掛け(短縮版)
+  const q1=new Audio('gestalt-q3.mp3'),q2=new Audio('gestalt-q2.mp3'); // 最初の問いかけ(v94で6行に)/途中の声掛け(短縮版)
+  // 最初の問いかけの6行と、声の中で始まる秒(0.9倍にしたあと)
+  const Q1_LINES=[[0,'あなたは今、何に気づいていますか?'],[3.1,'今、私は「なになに」に気づいています、と思いつくまま声に出してください。'],[11.4,'何かが見えたり、聞こえたりしていることに気づいていますか?'],[16.7,'考えていることに気づいていますか?'],[20.4,'体のどこかに、違和感があることに気づいていますか?'],[25.6,'何かの感情が浮き上がったことに気づいていますか?']];
   let q=q1,asked=0,shrinkT=null;
   const T=cfg.minutes*60;
   /* 最初の声掛け(q1)を最後まで流し終えるまでは、何度呼ばれても q1 を使う。流し終えた後だけ短縮版(q2) */
@@ -1707,7 +1709,7 @@ function startAware(name,cfg){
     }catch(e){an=null;note=note||'マイクが使えないため、問いかけ直しは止めています';}
   }
   const r={
-    noPrep:true,silentStart:true,
+    noPrep:true,silentStart:true,phaseH:120,
     onStart(){if(!useSTT)startVol();ask();},
     onPause(){stopRec();try{q1.pause();q2.pause();}catch(e){}},
     onResume(){if(mode==='ask'){try{q.play();}catch(e){}}else{lastVoice=clock.el();startRec();}},
@@ -1731,7 +1733,8 @@ function startAware(name,cfg){
       if(awareImg&&awareImg.complete&&awareImg.naturalWidth)ctx.drawImage(awareImg,x2,y2,w2,h2);
       if(k>0){const ax=x2+w2,avail=W-ax,zr=Math.min(avail/2/1.4,H*0.18);ctx.globalAlpha=k;drawZones(ax+avail/2,H/2,zr,items,false);ctx.globalAlpha=1;}
       if(mode==='ask'){
-        phaseEl.textContent=q===q2?'今、何に気づいていますか':'あなたは今、何に気づいていますか';phaseEl.classList.add('long');
+        let qt=Q1_LINES[0][1];if(q===q1){const ct=q1.currentTime||0;Q1_LINES.forEach(([tt,tx])=>{if(ct>=tt)qt=tx;});}
+        phaseEl.textContent=q===q2?'今、何に気づいていますか':qt;phaseEl.classList.add('long');
       }else{
         phaseEl.textContent='今、私は〜に気づいています';phaseEl.classList.add('long');
         if(cfg.show&&lastText&&el-lastTextT<6){ctx.fillStyle=`rgba(${INK},${0.75*(1-(el-lastTextT)/6)})`;ctx.font='18px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lastText.slice(0,22),W/2,Math.min(H-12,y2+h2+18));}
