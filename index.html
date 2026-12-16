@@ -292,7 +292,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v103',APP_DATE='2026-12-16';
+const APP_VERSION='v104',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -2186,7 +2186,7 @@ function startGM(sc,cfg,again){
   function play(k){
     const x=L[k];mode='voice';
     if(cfg.text){phaseEl.textContent=x.t;phaseEl.classList.add('long');}
-    aud=voice(k);if(!clock.paused)aud.start();else aud.paused=true;
+    aud=voice(k);aud.st=clock.el();if(!clock.paused)aud.start();else aud.paused=true;
     preload(k+1); // 次の行を、もう片方の再生器で読み込んでおく
   }
   const r={
@@ -2197,6 +2197,11 @@ function startGM(sc,cfg,again){
       if(clock.paused)return;
       if(darkT!=null&&el>=darkT){dark.hidden=false;darkT=null;}
       if(cfg.bin){const s=Math.floor(el);if(s!==lastB){lastB=s;const p=cfg.ramp?Math.min(1,el/(cfg.ramp*60)):1;BIN.beat(cfg.b0+(cfg.b1-cfg.b0)*(cfg.ramp?p:0));}}
+      /* 見張り(v104): 声の「終わった」の知らせがスマホで届かないことがあり、止まって見えた(光の薬 16/20)。
+         声の長さ+4秒たっても終わらなければ、次へ進める */
+      if(mode==='voice'&&aud&&!aud.done&&!aud.paused){const a=GMP[i%2];
+        const len=(isFinite(a.duration)&&a.duration>0)?a.duration/RATE:(L[i].t.length/4+4);
+        if(el-aud.st>len+4){aud.done=true;try{a.pause();}catch(e){}lineDone(i);}}
       if(mode==='wait'&&el>=until){
         if(i+1<L.length){i++;play(i);}
         else if(sc.sleep){mode='fade';fadeEnd=el+sc.fade*60;BIN.level(0,sc.fade*60);ENV.level(0,sc.fade*60);phaseEl.textContent='おやすみなさい';subEl.textContent='';}
