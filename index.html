@@ -293,7 +293,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v109',APP_DATE='2026-12-16';
+const APP_VERSION='v111',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -522,8 +522,8 @@ function practiceCard(id,extra){
    姿勢 p: y=横 z=座 t=立 / b: はじめて 2=◎ 1=○ / k: 興味 / x: [妊娠,心臓,急な不安] x=出さない d=△ n=注意書きだけ */
 const QH_GOALS=[['眠りたい','整える'],['気持ちを落ち着けたい','整える'],['気分を軽くしたい','整える'],['心のひっかかりを整理したい','整える'],
   ['元気を出したい・活力を高めたい','高める'],['頭をすっきりさせて集中したい','高める'],['体をほぐして、動ける体にしたい','高める'],['自分の内側を深く感じたい','高める']];
-const QH_PREFS=[['体を動かす','じっとしている'],['声で案内してほしい','一人で静かに'],['心地よい情景を思い浮かべる','体の感覚を感じる'],['短く、何度でも','じっくり、まとめて']];
-const QH_TAGS=[['yoga','ヨガ・気功'],['tap','タッピング(EFT)'],['kokoro','心の整理・心理のワーク'],['oto','音や響き'],['ime','頭のイメトレ(図形)'],['sui','睡眠']];
+const QH_PREFS=[['体を動かす','じっとする'],['声の案内つき','一人で静かに'],['イメージする','体を感じる'],['短く何度も','じっくりゆっくり']];
+const QH_TAGS=[['yoga','ヨガ・気功'],['tap','ツボ叩き+感情解放'],['kokoro','心の整理・心理のワーク'],['oto','音や響き'],['ime','頭のイメトレ(図形)'],['sui','睡眠']];
 const QH_CONDS=[['preg','妊娠中・生理中'],['heart','心臓や血圧が気になる'],['anx','急に強い不安や動悸が出ることがある']];
 const QH_NOTE={n478:'心臓や血圧が気になる方は、止める時間を短く(4-4-8など)して使ってください。心配なときは医師に相談してください。',
   bin:'長い時間、続けて使いすぎないでください。よく知らない方は、先に調べてから使ってください。てんかんのある方は使わないでください。'};
@@ -559,7 +559,8 @@ const QH=[
  {id:'bin',t:3,p:'yz',b:0,u:[1,1,0,0,0,3,0,1],f:[-1,-1,0,0],k:['oto'],x:['x','','x'],note:'bin'},
 ];
 function qhName(id){if(id==='geo')return '幾何学のワーク';if(id==='timer')return 'タイマー瞑想';if(id==='env')return '環境音';if(id==='bin')return 'バイノーラルビート';
-  if(P[id])return P[id].name;const sc=GM.find(x=>x.id===id);return sc?sc.title:id;}
+  if(P[id])return P[id].name;const sc=GM.find(x=>x.id===id);if(!sc)return id;
+  return GM_EFT.includes(id)?sc.title.replace('EFT','ツボ叩き+感情解放(EFT)'):sc.title;} // はじめての人向けに、質問の結果でだけ言いかえる(v110)
 function qhOpen(id){
   if(id==='geo'){S.workSeg='geo';save();renderList();showTab('work');return;}
   if(id==='timer'){openMedSheet(null);return;}
@@ -569,11 +570,11 @@ function qhOpen(id){
   openGMSheet(id);
 }
 function qhRank(a){
-  const lim=a.time===3?5:a.time===10?12:999,cond=(a.cond||[]).filter(k=>k!=='anx').concat(S.settings.noPanic?['anx']:[]),out=[],hidden=[];
+  const lim=a.time===3?8:999,cond=(a.cond||[]).filter(k=>k!=='anx').concat(S.settings.noPanic?['anx']:[]),out=[],hidden=[];
   QH.forEach(it=>{
     let s=0,warn=[],down=false,hide=false;
     QH_CONDS.forEach(([k],i)=>{if(!cond.includes(k))return;const v=it.x[i];if(v==='x')hide=true;else if(v==='d')down=true;else if(v&&QH_NOTE[v])warn.push(QH_NOTE[v]);});
-    const okPos=a.pos==='y'?it.p.includes('y'):a.pos==='z'?it.p.includes('z'):(it.p.includes('t')||it.p.includes('z'));
+    const okPos=!a.pos?true:a.pos==='y'?it.p.includes('y'):a.pos==='z'?it.p.includes('z'):(it.p.includes('t')||it.p.includes('z')); // 姿勢を選んでいなければ問わない(v111)
     if(hide||!okPos){hidden.push(it.id);return;}
     const g=it.u[a.goal]||0;s+=g;
     (a.pref||[]).forEach((v,i)=>{if(v&&it.f[i])s+=v===it.f[i]?1:-1;});
@@ -585,7 +586,7 @@ function qhRank(a){
     const why=[];
     if(g)why.push(`「${QH_GOALS[a.goal][0]}」に${g===3?'とても向く':'向く'}`);
     const pi=(a.pref||[]).findIndex((v,i)=>v&&v===it.f[i]);if(pi>=0)why.push(QH_PREFS[pi][it.f[pi]===1?0:1]);
-    why.push((it.p.includes('y')&&a.pos==='y')?'横になったまま':it.p==='t'?'立って':'座って');
+    why.push((it.p.includes('y')&&a.pos==='y')||it.p==='y'?'横になったまま':(!a.pos&&it.p.includes('y'))?'横になってもできる':it.p==='t'?'立って':'座って');
     why.push(it.id==='timer'||it.id==='env'||it.id==='bin'?'時間は自由':'約'+it.t+'分');
     out.push({id:it.id,s,g,b:it.b,t:it.t,why:why.join('・'),warn,down});
   });
@@ -604,7 +605,7 @@ function renderQH(){
    ;
 }
 function openQH(){
-  const a=Object.assign({goal:null,pref:[0,0,0,0],tags:[],time:10,pos:'z',cond:[],beg:0},S.qh||{});
+  const a=Object.assign({goal:null,pref:[0,0,0,0],tags:[],time:20,pos:null,cond:[],beg:0},S.qh||{});
   a.cond=(a.cond||[]).filter(k=>k!=='anx');if(S.settings.noPanic)a.cond.push('anx');
   const sec=(t,h)=>`<h3 style="margin:18px 0 4px">${t}</h3>${h}`;
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
@@ -612,7 +613,7 @@ function openQH(){
   ${sec('1. 今、どうしたいですか',['整える','高める'].map(gr=>`<p class="note" style="margin:6px 0 0">${gr==='整える'?'整える・ゆるめる':'高める・ととのえて動く'}</p><div class="chips" data-qg>${QH_GOALS.map((g,i)=>g[1]===gr?`<button data-v="${i}">${g[0]}</button>`:'').join('')}</div>`).join(''))}
   ${sec('2. どちらが近いですか',QH_PREFS.map((p,i)=>`<div class="chips" data-qp="${i}"><button data-v="1">${p[0]}</button><button data-v="0">どちらでも</button><button data-v="-1">${p[1]}</button></div>`).join(''))}
   ${sec('3. 興味のあるもの(いくつでも)',`<div class="chips" data-qt>${QH_TAGS.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('')}</div>`)}
-  ${sec('4. 使える時間と、今の姿勢',`<div class="chips" data-qtime><button data-v="3">3分くらい</button><button data-v="10">10分くらい</button><button data-v="20">20分以上</button></div><div class="chips" data-qpos><button data-v="y">寝床で横になって</button><button data-v="z">いすに座って</button><button data-v="t">立って動ける</button></div>`)}
+  ${sec('4. 使える時間と、今の姿勢',`<div class="chips" data-qtime><button data-v="3">できるだけ短く</button><button data-v="20">長くてもよい</button></div><div class="chips" data-qpos><button data-v="y">寝床で横になって</button><button data-v="z">いすに座って</button><button data-v="t">立って動ける</button></div><p class="note" style="margin:4px 0 0">姿勢は選ばなくてもかまいません。選んだボタンをもう一度押すと、解除できます。</p>`)}
   ${sec('5. 体のことで気になる点(いくつでも)',`<div class="chips" data-qc>${QH_CONDS.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('')}</div><p class="note" style="margin:4px 0 0">向かない練習は、おすすめに出しません。設定のヘルプの切り替えとも、同じものです。</p>`)}
   ${sec('6. このような練習は',`<div class="chips" data-qb><button data-v="1">はじめて</button><button data-v="0">少し慣れている</button></div>`)}
   <p class="note" id="qhErr" style="color:#a33;margin-top:14px"></p>
@@ -621,7 +622,7 @@ function openQH(){
     sheetIn.querySelectorAll('[data-qg] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.goal));
     sheetIn.querySelectorAll('[data-qp]').forEach(d=>d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.pref[Number(d.dataset.qp)])));
     sheetIn.querySelectorAll('[data-qt] button').forEach(b=>b.classList.toggle('on',a.tags.includes(b.dataset.v)));
-    sheetIn.querySelectorAll('[data-qtime] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.time));
+    sheetIn.querySelectorAll('[data-qtime] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===(a.time===3?3:20)));
     sheetIn.querySelectorAll('[data-qpos] button').forEach(b=>b.classList.toggle('on',b.dataset.v===a.pos));
     sheetIn.querySelectorAll('[data-qc] button').forEach(b=>b.classList.toggle('on',a.cond.includes(b.dataset.v)));
     sheetIn.querySelectorAll('[data-qb] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.beg));};
@@ -630,7 +631,7 @@ function openQH(){
   sheetIn.querySelectorAll('[data-qp]').forEach(d=>d.querySelectorAll('button').forEach(b=>b.onclick=()=>{a.pref[Number(d.dataset.qp)]=Number(b.dataset.v);show();}));
   sheetIn.querySelectorAll('[data-qt] button').forEach(b=>b.onclick=()=>{tog(a.tags,b.dataset.v);show();});
   sheetIn.querySelectorAll('[data-qtime] button').forEach(b=>b.onclick=()=>{a.time=Number(b.dataset.v);show();});
-  sheetIn.querySelectorAll('[data-qpos] button').forEach(b=>b.onclick=()=>{a.pos=b.dataset.v;show();});
+  sheetIn.querySelectorAll('[data-qpos] button').forEach(b=>b.onclick=()=>{a.pos=a.pos===b.dataset.v?null:b.dataset.v;show();}); // もう一度押すと解除
   sheetIn.querySelectorAll('[data-qc] button').forEach(b=>b.onclick=()=>{tog(a.cond,b.dataset.v);show();});
   sheetIn.querySelectorAll('[data-qb] button').forEach(b=>b.onclick=()=>{a.beg=Number(b.dataset.v);show();});
   show();
