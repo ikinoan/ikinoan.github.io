@@ -158,6 +158,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
   <!-- おすすめ -->
   <section class="tab" id="tab-rec">
     <div class="now" id="nowBox"></div>
+    <div id="qhBox"></div>
     <h2>今のおすすめ</h2>
     <div id="recList"></div>
     <p class="note">時間帯でおすすめが変わります(朝 5〜10時/日中 10〜17時/夕方 17〜21時/夜 21〜5時)。</p>
@@ -292,7 +293,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v107',APP_DATE='2026-12-16';
+const APP_VERSION='v108',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -515,6 +516,130 @@ function practiceCard(id,extra){
   return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
   ${p.when?`<p class="note" style="margin:6px 0 0">こんなときに:${p.when}</p>`:''}<p>${descOf(id,paramsOf(id)).desc.split('<br><br><b>')[0]}${p.more||''}${p.type==='wimhof'?WH_CARD_WARN:''}${p.type==='agni'?AGNI_CARD_WARN:''}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
 }
+/* ========== 質問で選ぶ(v108) ==========
+   答えから点数をつけて、練習をおすすめ順に並べる。表の元: 10_Projects/瞑想習慣アプリ/記録/質問で選ぶ_練習の表.md
+   目的 u: [眠,静,軽,整,活,集,ほ,深] 3=◎ 1=○ / 好み f: [動く,案内,情景,短く] 1=左 -1=右 0=どちらでも
+   姿勢 p: y=横 z=座 t=立 / b: はじめて 2=◎ 1=○ / k: 興味 / x: [妊娠,心臓,急な不安] x=出さない d=△ n=注意書きだけ */
+const QH_GOALS=[['眠りたい','整える'],['気持ちを落ち着けたい','整える'],['気分を軽くしたい','整える'],['心のひっかかりを整理したい','整える'],
+  ['元気を出したい・活力を高めたい','高める'],['頭をすっきりさせて集中したい','高める'],['体をほぐして、動ける体にしたい','高める'],['自分の内側を深く感じたい','高める']];
+const QH_PREFS=[['体を動かす','じっとしている'],['声で案内してほしい','一人で静かに'],['心地よい情景を思い浮かべる','体の感覚を感じる'],['短く、何度でも','じっくり、まとめて']];
+const QH_TAGS=[['yoga','ヨガ・気功'],['tap','タッピング(EFT)'],['kokoro','心の整理・心理のワーク'],['oto','音や響き'],['ime','頭のイメトレ(図形)'],['sui','睡眠']];
+const QH_CONDS=[['preg','妊娠中・生理中'],['heart','心臓や血圧が気になる'],['anx','急に強い不安や動悸が出ることがある']];
+const QH_NOTE={n478:'心臓や血圧が気になる方は、止める時間を短く(4-4-8など)して使ってください。心配なときは医師に相談してください。',
+  bin:'長い時間、続けて使いすぎないでください。よく知らない方は、先に調べてから使ってください。てんかんのある方は使わないでください。'};
+const QH=[
+ {id:'p478',t:3,p:'yz',b:2,u:[3,3,0,0,0,0,0,0],f:[-1,-1,-1,1],k:['sui'],x:['','n478','']},
+ {id:'box',t:3,p:'z',b:2,u:[0,3,0,0,0,3,0,0],f:[-1,-1,-1,1],k:[],x:['','','']},
+ {id:'coh',t:5,p:'yz',b:2,u:[1,3,1,0,0,1,0,1],f:[-1,-1,-1,1],k:[],x:['','','']},
+ {id:'hand',t:5,p:'yz',b:2,u:[3,3,3,0,0,0,0,1],f:[-1,1,-1,1],k:[],x:['','','']},
+ {id:'hum',t:5,p:'z',b:1,u:[1,1,3,0,1,0,0,1],f:[0,-1,-1,1],k:['oto'],x:['','','']},
+ {id:'wh',t:10,p:'yz',b:0,u:[0,0,1,0,3,3,0,1],f:[1,1,-1,-1],k:[],x:['x','x','x']},
+ {id:'agni',t:5,p:'t',b:0,u:[0,0,1,0,3,1,3,0],f:[1,1,-1,1],k:['yoga'],x:['x','x','x']},
+ {id:'swai',t:6,p:'t',b:2,u:[0,1,3,0,3,0,3,0],f:[1,1,-1,0],k:['yoga'],x:['','','']},
+ {id:'s1',t:7,p:'z',b:2,u:[0,3,1,0,0,3,0,3],f:[-1,1,-1,0],k:[],x:['','','']},
+ {id:'s3',t:3,p:'z',b:2,u:[0,3,1,0,0,3,0,0],f:[-1,1,-1,1],k:[],x:['','','']},
+ {id:'s6',t:9,p:'z',b:1,u:[0,3,1,0,0,1,0,3],f:[-1,1,-1,0],k:[],x:['','','']},
+ {id:'s2',t:11,p:'yz',b:1,u:[1,1,0,0,0,0,1,3],f:[-1,1,-1,-1],k:[],x:['','','']},
+ {id:'s2b',t:16,p:'y',b:1,u:[3,1,0,0,0,0,1,0],f:[-1,1,-1,-1],k:['sui'],x:['','','']},
+ {id:'s7',t:7,p:'yz',b:1,u:[3,3,0,0,0,0,1,1],f:[-1,1,-1,0],k:[],x:['','x','']},
+ {id:'s9',t:6,p:'yz',b:2,u:[3,3,0,0,0,0,3,0],f:[0,1,-1,0],k:[],x:['','','']},
+ {id:'s4',t:6,p:'z',b:1,u:[0,1,1,3,0,1,0,1],f:[-1,1,1,0],k:['kokoro'],x:['','','']},
+ {id:'s5',t:7,p:'z',b:1,u:[0,3,1,3,0,0,0,3],f:[-1,1,1,0],k:['kokoro'],x:['','','']},
+ {id:'s8',t:6,p:'tz',b:1,u:[0,3,1,0,3,1,0,3],f:[-1,1,1,0],k:[],x:['','','']},
+ {id:'s10',t:8,p:'tz',b:1,u:[0,1,3,3,0,0,0,0],f:[0,1,1,0],k:['kokoro'],x:['','','']},
+ {id:'s15',t:6,p:'z',b:1,u:[0,1,1,0,3,0,0,3],f:[-1,1,1,0],k:[],x:['','','']},
+ {id:'s11',t:19,p:'z',b:2,u:[0,3,3,3,0,0,0,0],f:[1,1,-1,-1],k:['tap'],x:['','','']},
+ {id:'s12',t:12,p:'z',b:1,u:[0,3,3,3,0,0,0,0],f:[1,1,-1,-1],k:['tap'],x:['','','']},
+ {id:'s13',t:9,p:'z',b:0,u:[0,1,3,3,0,0,0,1],f:[1,1,0,-1],k:['tap','kokoro'],x:['','','']},
+ {id:'s14',t:14,p:'z',b:0,u:[0,1,1,3,0,0,0,3],f:[1,1,1,-1],k:['tap','kokoro'],x:['','','']},
+ {id:'aware',t:5,p:'z',b:1,u:[0,1,1,3,0,1,0,3],f:[-1,1,0,0],k:['kokoro'],x:['','','']},
+ {id:'geo',t:5,p:'z',b:0,u:[0,0,0,0,1,3,0,3],f:[-1,-1,1,0],k:['ime'],x:['','','x']},
+ {id:'timer',t:3,p:'z',b:0,u:[0,1,0,0,0,3,0,3],f:[-1,-1,0,-1],k:[],x:['','','']},
+ {id:'env',t:3,p:'yz',b:1,u:[3,3,1,0,0,1,0,0],f:[-1,-1,0,0],k:['oto'],x:['','','']},
+ {id:'bin',t:3,p:'yz',b:0,u:[1,1,0,0,0,3,0,1],f:[-1,-1,0,0],k:['oto'],x:['x','','x'],note:'bin'},
+];
+function qhName(id){if(id==='geo')return '幾何学のワーク';if(id==='timer')return 'タイマー瞑想';if(id==='env')return '環境音';if(id==='bin')return 'バイノーラルビート';
+  if(P[id])return P[id].name;const sc=GM.find(x=>x.id===id);return sc?sc.title:id;}
+function qhOpen(id){
+  if(id==='geo'){S.workSeg='geo';save();renderList();showTab('work');return;}
+  if(id==='timer'){openMedSheet(null);return;}
+  if(id==='env'){openEnvOnlySheet();return;}
+  if(id==='bin'){openBinOnlySheet();return;}
+  if(P[id]){openSheet(id);return;}
+  openGMSheet(id);
+}
+function qhRank(a){
+  const lim=a.time===3?5:a.time===10?12:999,cond=(a.cond||[]).filter(k=>k!=='anx').concat(S.settings.noPanic?['anx']:[]),out=[],hidden=[];
+  QH.forEach(it=>{
+    let s=0,warn=[],down=false,hide=false;
+    QH_CONDS.forEach(([k],i)=>{if(!cond.includes(k))return;const v=it.x[i];if(v==='x')hide=true;else if(v==='d')down=true;else if(v&&QH_NOTE[v])warn.push(QH_NOTE[v]);});
+    const okPos=a.pos==='y'?it.p.includes('y'):a.pos==='z'?it.p.includes('z'):(it.p.includes('t')||it.p.includes('z'));
+    if(hide||!okPos){hidden.push(it.id);return;}
+    const g=it.u[a.goal]||0;s+=g;
+    (a.pref||[]).forEach((v,i)=>{if(v&&it.f[i])s+=v===it.f[i]?1:-1;});
+    (a.tags||[]).forEach(t=>{if(it.k.includes(t))s+=1;});
+    if(it.t>lim)s-=2;
+    if(a.beg&&it.b===2)s+=1;
+    if(down)s-=2;
+    if(it.note)warn.push(QH_NOTE[it.note]);
+    const why=[];
+    if(g)why.push(`「${QH_GOALS[a.goal][0]}」に${g===3?'とても向く':'向く'}`);
+    const pi=(a.pref||[]).findIndex((v,i)=>v&&v===it.f[i]);if(pi>=0)why.push(QH_PREFS[pi][it.f[pi]===1?0:1]);
+    why.push((it.p.includes('y')&&a.pos==='y')?'横になったまま':it.p==='t'?'立って':'座って');
+    why.push(it.id==='timer'||it.id==='env'||it.id==='bin'?'時間は自由':'約'+it.t+'分');
+    out.push({id:it.id,s,g,b:it.b,t:it.t,why:why.join('・'),warn,down});
+  });
+  out.sort((x,y)=>y.s-x.s||y.g-x.g||y.b-x.b||x.t-y.t);
+  return {list:out,hidden};
+}
+function qhCard(r){return `<div class="card"><h3>${esc(qhName(r.id))}</h3><div class="meta">${esc(r.why)}</div>${r.down?'<p class="note" style="margin:6px 0 0">体の状態に合わせて、順位を下げています。無理のない範囲で行ってください。</p>':''}${r.warn.map(w=>`<p class="note" style="margin:6px 0 0">${esc(w)}</p>`).join('')}<button class="fill" data-qho="${r.id}">開く</button></div>`;}
+function renderQH(){
+  const box=document.getElementById('qhBox');if(!box)return;
+  const a=S.qh;
+  if(!a||a.goal==null){box.innerHTML=`<div class="card"><h3>質問に答えて選ぶ</h3><p>いくつかの質問に答えると、今のあなたに合う練習を、おすすめの順に並べます(1分ほど)。</p><button class="fill" data-qhq="1">質問に答える</button></div>`;return;}
+  const {list}=qhRank(a);
+  box.innerHTML=`<h2>あなたに合う練習</h2><p class="note" style="margin:0 0 6px">「${esc(QH_GOALS[a.goal][0])}」への答えから選びました</p>`+list.slice(0,3).map(qhCard).join('')
+   +(list.length>3?`<p style="margin:12px 0 6px"><b>ほかの候補</b></p><div class="chips">${list.slice(3,9).map(r=>`<button data-qho="${r.id}">${esc(qhName(r.id))}</button>`).join('')}</div>`:'')
+   +`<button class="small" data-qhq="1" style="margin-top:8px">質問に答え直す</button>`;
+}
+function openQH(){
+  const a=Object.assign({goal:null,pref:[0,0,0,0],tags:[],time:10,pos:'z',cond:[],beg:0},S.qh||{});
+  a.cond=(a.cond||[]).filter(k=>k!=='anx');if(S.settings.noPanic)a.cond.push('anx');
+  const sec=(t,h)=>`<h3 style="margin:18px 0 4px">${t}</h3>${h}`;
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>質問に答えて選ぶ</h2><p class="note">選ぶだけです。答えは、このスマホの中にだけ保存します。</p>
+  ${sec('1. 今、どうしたいですか',['整える','高める'].map(gr=>`<p class="note" style="margin:6px 0 0">${gr==='整える'?'整える・ゆるめる':'高める・ととのえて動く'}</p><div class="chips" data-qg>${QH_GOALS.map((g,i)=>g[1]===gr?`<button data-v="${i}">${g[0]}</button>`:'').join('')}</div>`).join(''))}
+  ${sec('2. どちらが近いですか',QH_PREFS.map((p,i)=>`<div class="chips" data-qp="${i}"><button data-v="1">${p[0]}</button><button data-v="0">どちらでも</button><button data-v="-1">${p[1]}</button></div>`).join(''))}
+  ${sec('3. 興味のあるもの(いくつでも)',`<div class="chips" data-qt>${QH_TAGS.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('')}</div>`)}
+  ${sec('4. 使える時間と、今の姿勢',`<div class="chips" data-qtime><button data-v="3">3分くらい</button><button data-v="10">10分くらい</button><button data-v="20">20分以上</button></div><div class="chips" data-qpos><button data-v="y">寝床で横になって</button><button data-v="z">いすに座って</button><button data-v="t">立って動ける</button></div>`)}
+  ${sec('5. 体のことで気になる点(いくつでも)',`<div class="chips" data-qc>${QH_CONDS.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('')}</div><p class="note" style="margin:4px 0 0">向かない練習は、おすすめに出しません。設定のヘルプの切り替えとも、同じものです。</p>`)}
+  ${sec('6. このような練習は',`<div class="chips" data-qb><button data-v="1">はじめて</button><button data-v="0">少し慣れている</button></div>`)}
+  <p class="note" id="qhErr" style="color:#a33;margin-top:14px"></p>
+  <button class="fill bigbtn" id="qhGo">おすすめを見る</button>`;
+  const show=()=>{
+    sheetIn.querySelectorAll('[data-qg] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.goal));
+    sheetIn.querySelectorAll('[data-qp]').forEach(d=>d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.pref[Number(d.dataset.qp)])));
+    sheetIn.querySelectorAll('[data-qt] button').forEach(b=>b.classList.toggle('on',a.tags.includes(b.dataset.v)));
+    sheetIn.querySelectorAll('[data-qtime] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.time));
+    sheetIn.querySelectorAll('[data-qpos] button').forEach(b=>b.classList.toggle('on',b.dataset.v===a.pos));
+    sheetIn.querySelectorAll('[data-qc] button').forEach(b=>b.classList.toggle('on',a.cond.includes(b.dataset.v)));
+    sheetIn.querySelectorAll('[data-qb] button').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)===a.beg));};
+  const tog=(arr,v)=>{const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);};
+  sheetIn.querySelectorAll('[data-qg] button').forEach(b=>b.onclick=()=>{a.goal=Number(b.dataset.v);document.getElementById('qhErr').textContent='';show();});
+  sheetIn.querySelectorAll('[data-qp]').forEach(d=>d.querySelectorAll('button').forEach(b=>b.onclick=()=>{a.pref[Number(d.dataset.qp)]=Number(b.dataset.v);show();}));
+  sheetIn.querySelectorAll('[data-qt] button').forEach(b=>b.onclick=()=>{tog(a.tags,b.dataset.v);show();});
+  sheetIn.querySelectorAll('[data-qtime] button').forEach(b=>b.onclick=()=>{a.time=Number(b.dataset.v);show();});
+  sheetIn.querySelectorAll('[data-qpos] button').forEach(b=>b.onclick=()=>{a.pos=b.dataset.v;show();});
+  sheetIn.querySelectorAll('[data-qc] button').forEach(b=>b.onclick=()=>{tog(a.cond,b.dataset.v);show();});
+  sheetIn.querySelectorAll('[data-qb] button').forEach(b=>b.onclick=()=>{a.beg=Number(b.dataset.v);show();});
+  show();
+  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('qhGo').onclick=()=>{
+    if(a.goal==null){document.getElementById('qhErr').textContent='1. の「今、どうしたいですか」を1つ選んでください';sheetIn.scrollTop=0;return;}
+    S.qh=a;S.settings.noPanic=a.cond.includes('anx')?1:0;save();closeSheet();renderRec();showTab('rec');window.scrollTo(0,0);};
+  sheet.hidden=false;sheetIn.scrollTop=0;
+}
+document.addEventListener('click',e=>{const q=e.target.closest('[data-qhq]');if(q){openQH();return;}const o=e.target.closest('[data-qho]');if(o)qhOpen(o.dataset.qho);});
 function renderRec(){
   const per=getPeriod();
   let rec=per.rec,top='';
@@ -530,6 +655,7 @@ function renderRec(){
   }
   document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>${S.settings.noPanic?'<small class="note" style="display:block;margin:4px 0 0">設定に合わせたおすすめです(設定のヘルプで切り替え)</small>':''}`;
   document.getElementById('recList').innerHTML=top+rec.map(id=>practiceCard(id)).join('');
+  renderQH();
   renderCal();
 }
 function workHTML(){
