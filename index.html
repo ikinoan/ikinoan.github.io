@@ -293,7 +293,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v108',APP_DATE='2026-12-16';
+const APP_VERSION='v109',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -596,11 +596,12 @@ function qhCard(r){return `<div class="card"><h3>${esc(qhName(r.id))}</h3><div c
 function renderQH(){
   const box=document.getElementById('qhBox');if(!box)return;
   const a=S.qh;
-  if(!a||a.goal==null){box.innerHTML=`<div class="card"><h3>質問に答えて選ぶ</h3><p>いくつかの質問に答えると、今のあなたに合う練習を、おすすめの順に並べます(1分ほど)。</p><button class="fill" data-qhq="1">質問に答える</button></div>`;return;}
+  const card=`<div class="card"><h3>質問に答えて選ぶ</h3><p>いくつかの質問に答えると、今のあなたに合う練習を、おすすめの順に並べます(1分ほど)。</p><button class="fill" data-qhq="1">質問に答える</button></div>`; // 答えたあとも出したまま。前の答えから始まる(v109)
+  if(!a||a.goal==null){box.innerHTML=card;return;}
   const {list}=qhRank(a);
-  box.innerHTML=`<h2>あなたに合う練習</h2><p class="note" style="margin:0 0 6px">「${esc(QH_GOALS[a.goal][0])}」への答えから選びました</p>`+list.slice(0,3).map(qhCard).join('')
+  box.innerHTML=card+`<h2>あなたに合う練習</h2><p class="note" style="margin:0 0 6px">「${esc(QH_GOALS[a.goal][0])}」への答えから選びました</p>`+list.slice(0,3).map(qhCard).join('')
    +(list.length>3?`<p style="margin:12px 0 6px"><b>ほかの候補</b></p><div class="chips">${list.slice(3,9).map(r=>`<button data-qho="${r.id}">${esc(qhName(r.id))}</button>`).join('')}</div>`:'')
-   +`<button class="small" data-qhq="1" style="margin-top:8px">質問に答え直す</button>`;
+   ;
 }
 function openQH(){
   const a=Object.assign({goal:null,pref:[0,0,0,0],tags:[],time:10,pos:'z',cond:[],beg:0},S.qh||{});
