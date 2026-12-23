@@ -293,7 +293,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v113',APP_DATE='2026-12-16';
+const APP_VERSION='v114',APP_DATE='2026-12-16';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -824,14 +824,36 @@ async function keepAwake(on){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!R.done)keepAwake(true);});
 /* ========== 環境音(自然の音などを、くり返し流す) ========== */
 const ENV_LIST=[['rain','雨'],['sea','海'],['furin','自然の中の風鈴'],['campfire','たき火(川・鳥・虫)'],['danro','暖炉'],['koorogi','コオロギ'],['higurashi','ひぐらし'],['semi','蝉'],['crystal','クリスタルボウル'],['singing','シンギングボウル']];
-function envName(id){const x=ENV_LIST.find(a=>a[0]===id);return x?x[1]:'';}
-function envOpts(v){return '<option value="">なし</option>'+ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');}
+/* ========== 自分の音(v114) ==========
+   スマホの mp3 を選んで、このスマホのブラウザの中(IndexedDB)にしまう。外へは送らない。
+   環境音の一覧(音だけを聞く・タイマー瞑想・ほかの練習)に「自分の音」として並ぶ。id は 'my-' で始まる */
+const MYS={list:[],urls:{},
+  db(){return this._db||(this._db=new Promise((ok,ng)=>{try{const r=indexedDB.open('ikinoan-sounds',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);}catch(e){ng(e);}}));},
+  req(mode,fn){return this.db().then(db=>new Promise((ok,ng)=>{const tx=db.transaction('s',mode);const q=fn(tx.objectStore('s'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>ng(tx.error);}));},
+  async load(){try{const all=await this.req('readonly',s=>s.getAll());all.sort((a,b)=>a.added-b.added);
+    this.list=all.map(x=>({id:x.id,name:x.name,size:x.blob.size}));all.forEach(x=>{if(!this.urls[x.id])this.urls[x.id]=URL.createObjectURL(x.blob);});}catch(e){this.list=[];}},
+  async add(file){const id='my-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const blob=new Blob([file],{type:file.type||'audio/mpeg'}),name=(file.name||'自分の音').replace(/\.[^.]+$/,'').slice(0,40);
+    await this.req('readwrite',s=>s.put({id,name,blob,added:Date.now()}));
+    this.urls[id]=URL.createObjectURL(blob);this.list.push({id,name,size:blob.size});
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){} // 空きが少ないときに消さないでほしい、と頼む
+    return id;},
+  async rename(id,name){const rec=await this.req('readonly',s=>s.get(id));if(!rec)return;rec.name=name.slice(0,40);await this.req('readwrite',s=>s.put(rec));
+    const x=this.list.find(a=>a.id===id);if(x)x.name=rec.name;},
+  async del(id){await this.req('readwrite',s=>s.delete(id));try{URL.revokeObjectURL(this.urls[id]);}catch(e){}delete this.urls[id];delete ENV.els[id];this.list=this.list.filter(a=>a.id!==id);}
+};
+function isMy(id){return typeof id==='string'&&id.startsWith('my-');}
+function mySize(b){return b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';}
+function envName(id){if(isMy(id)){const m=MYS.list.find(a=>a.id===id);return m?m.name:'';}const x=ENV_LIST.find(a=>a[0]===id);return x?x[1]:'';}
+function envOptList(v){return ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')+(MYS.list.length?`<optgroup label="自分の音">${MYS.list.map(m=>`<option value="${m.id}" ${m.id===v?'selected':''}>${esc(m.name)}</option>`).join('')}</optgroup>`:'');}
+function envOpts(v){return '<option value="">なし</option>'+envOptList(v);}
 const ENV={on:false,els:{},x:1,
   gainOf(){return S.settings.envVol*1.5;},
-  start(id){if(!id)return;const ac=audio();if(!ac)return;this.stop(true);
-    try{let o=this.els[id];if(!o){const el=new Audio('env-'+id+'.mp3');el.loop=true;el.preload='auto';const src=ac.createMediaElementSource(el);const g=ac.createGain();g.gain.value=0;src.connect(g);g.connect(ac.destination);o=this.els[id]={el,g};}
+  start(id,once){if(!id)return;const ac=audio();if(!ac)return;const src0=isMy(id)?MYS.urls[id]:'env-'+id+'.mp3';if(!src0)return;this.stop(true);
+    try{let o=this.els[id];if(!o){const el=new Audio(src0);el.loop=true;el.preload='auto';const src=ac.createMediaElementSource(el);const g=ac.createGain();g.gain.value=0;src.connect(g);g.connect(ac.destination);o=this.els[id]={el,g};}
       const t=ac.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(0,t);o.g.gain.linearRampToValueAtTime(this.gainOf(),t+3);
-      o.el.currentTime=0;const pr=o.el.play();if(pr&&pr.catch)pr.catch(()=>{});this.cur=o;this.id=id;this.on=true;this.x=1;}catch(e){}},
+      o.el.loop=!once;o.el.currentTime=0;const pr=o.el.play();if(pr&&pr.catch)pr.catch(()=>{});this.cur=o;this.id=id;this.on=true;this.x=1;}catch(e){}},
   level(x,sec){if(!this.on)return;if(x!=null)this.x=x;const t=AC.currentTime,g=this.cur.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(this.gainOf()*this.x,t+(sec||0.5));},
   stop(now){if(!this.on)return;this.on=false;const o=this.cur;
     try{const t=AC.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+(now?0.05:1.5));}catch(e){}
@@ -864,7 +886,7 @@ function openRun(name,runner){
     const el=clock.el();
     if(!R.done){
       if(el<0&&!R.noPrep){phaseEl.textContent='はじめます';subEl.textContent=String(Math.ceil(-el));if(R.prepDraw)R.prepDraw(W,H);else drawCircle(W,H,0.45,0.3);}
-      else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();if(R.env)ENV.start(R.env);R.onStart&&R.onStart();}R.tick(el,W,H);}
+      else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();if(R.env)ENV.start(R.env,R.envOnce);R.onStart&&R.onStart();}R.tick(el,W,H);}
     }else if(R.finalDraw)R.finalDraw(W,H);
     // 画面を暗くしている間は、絵を描く回数を減らして電池を節約(1秒に約8回。時間の数え方と声の合図は変わらない)
     if(!R.done&&!darkEl.hidden){clearTimeout(darkTO);darkTO=setTimeout(()=>{raf=requestAnimationFrame(loop);},125);}
@@ -2043,20 +2065,44 @@ function renderBinOnly(){const box=document.getElementById('binOnly');if(!box)re
   document.getElementById('boStart').onclick=()=>{audio();startBinOnly(Object.assign({},boCfg()));};
   document.getElementById('boEdit').onclick=openBinOnlySheet;
   const e=eoCfg();
-  box.insertAdjacentHTML('beforeend',`<div class="card"><h3>環境音</h3><div class="meta">${e.min}分 ・ ${envName(e.id)}${e.fade?' ・ だんだん小さく':''}</div>
+  box.insertAdjacentHTML('beforeend',`<div class="card"><h3>環境音</h3><div class="meta">${e.song?'曲の終わりまで':e.min+'分'} ・ ${esc(envName(e.id))}${isMy(e.id)&&!e.song&&e.loop?' ・ くり返す':''}${e.fade?' ・ だんだん小さく':''}</div>
   <p>雨や海、たき火などの音を流します。始まりと終わりの音はなく、この音だけを聞きます。</p>
   <div class="row" style="margin-top:8px"><button class="fill" id="eoStart">始める</button><button id="eoEdit">設定</button></div></div>`);
   document.getElementById('eoStart').onclick=()=>{audio();startEnvOnly(Object.assign({},eoCfg()));};
-  document.getElementById('eoEdit').onclick=openEnvOnlySheet;}
-function eoCfg(){return S.envOnly=Object.assign({id:'sea',min:30,fade:0,dark:0},S.envOnly||{});}
+  document.getElementById('eoEdit').onclick=openEnvOnlySheet;
+  renderMySounds(box);}
+function renderMySounds(box){
+  const L=MYS.list;
+  box.insertAdjacentHTML('beforeend',`<div class="card" id="mySnd"><h3>自分の音</h3>
+  <p>スマホの中の mp3 などを足すと、環境音と同じように流せます。タイマー瞑想やほかの練習の環境音にも選べます。</p>
+  ${L.length?`<div id="myList">${L.map(m=>`<div class="row" data-my="${m.id}" style="align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)} <small class="note" style="margin:0">${mySize(m.size)}</small></span><button class="small" data-mya="try">試す</button><button class="small" data-mya="ren">名前</button><button class="small" data-mya="del">消す</button></div>`).join('')}</div>`:''}
+  <button class="fill" id="myAdd" style="margin-top:10px">音を足す</button><input type="file" id="myFile" accept="audio/*,.mp3,.m4a" multiple hidden>
+  <p class="note" id="myMsg" style="margin-top:6px">足した音は、このスマホの中にだけしまいます。ブラウザの閲覧データを消すと、足した音も消えます(元のファイルは残ります)。</p></div>`);
+  const $=i=>document.getElementById(i);let tryId=null;
+  $('myAdd').onclick=()=>$('myFile').click();
+  $('myFile').onchange=async()=>{const fs=[...$('myFile').files];if(!fs.length)return;$('myMsg').textContent='しまっています…';
+    let n=0;for(const f of fs){try{await MYS.add(f);n++;}catch(e){}}
+    renderBinOnly();const m=document.getElementById('myMsg');if(m)m.textContent=n?`${n}つ足しました。環境音の設定で選べます。`:'足せませんでした。スマホの空きが足りないかもしれません。';};
+  box.querySelectorAll('[data-my]').forEach(row=>{const id=row.dataset.my;
+    row.querySelector('[data-mya="try"]').onclick=e=>{const b=e.target;if(tryId===id){ENV.stop();tryId=null;b.textContent='試す';return;}
+      box.querySelectorAll('[data-mya="try"]').forEach(x=>x.textContent='試す');audio();ENV.start(id);tryId=id;b.textContent='止める';};
+    row.querySelector('[data-mya="ren"]').onclick=()=>{const m=MYS.list.find(a=>a.id===id);
+      row.innerHTML=`<input type="text" value="${esc(m.name)}" maxlength="40" style="flex:1;min-width:0;font-size:16px;padding:4px 6px"><button class="small">保存</button>`;
+      const inp=row.querySelector('input');inp.focus();row.querySelector('button').onclick=async()=>{const v=inp.value.trim();if(v)await MYS.rename(id,v);renderBinOnly();};};
+    row.querySelector('[data-mya="del"]').onclick=async e=>{const b=e.target;if(b.dataset.sure){if(tryId===id)ENV.stop(true);await MYS.del(id);renderBinOnly();return;}
+      b.dataset.sure=1;b.textContent='本当に消す';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='消す';}},3000);};});
+}
+
+function eoCfg(){const c=S.envOnly=Object.assign({id:'sea',min:30,fade:0,dark:0,loop:1,song:0},S.envOnly||{});if(isMy(c.id)&&!MYS.urls[c.id]&&MYS.ready)c.id='sea';if(!isMy(c.id))c.song=0;return c;}
 function openEnvOnlySheet(){const c=eoCfg();
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>環境音</h2>
   <button class="fill bigbtn" id="eoGo" style="margin-top:12px">始める</button>
   <label class="set" for="eoSel">流す音</label>
-  <div class="row" style="flex-wrap:nowrap"><select id="eoSel" style="flex:1">${ENV_LIST.map(([k,l])=>`<option value="${k}" ${k===c.id?'selected':''}>${l}</option>`).join('')}</select><button class="small" id="eoSelTry">試す</button></div>
+  <div class="row" style="flex-wrap:nowrap"><select id="eoSel" style="flex:1">${envOptList(c.id)}</select><button class="small" id="eoSelTry">試す</button></div>
   <label class="set">聞く時間</label>
-  <div class="chips" id="eoChips">${BO_MIN.map(m=>`<button data-em="${m}">${m}分</button>`).join('')}<button data-em="free">自由</button></div>
+  <div class="chips" id="eoChips">${BO_MIN.map(m=>`<button data-em="${m}">${m}分</button>`).join('')}<button data-em="free">自由</button><button data-em="song" id="eoSong">曲の終わりまで</button></div>
+  <div class="field" id="eoLoopRow"><span>くり返す<br><small class="note" style="margin:0">曲が終わったら、はじめから流します。決めた時間で止まります</small></span><input type="checkbox" id="eoLoop" ${c.loop?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field" id="eoFree"><span>自由に決める(1〜120分)</span><span class="row" style="gap:6px;align-items:center"><input type="number" id="eoMin" min="1" max="120" step="1" value="${c.min}" style="width:5em;font-size:18px;padding:4px 6px">分</span></div>
   <label class="set" for="eoVol">環境音の大きさ<small class="note" style="margin:0 0 0 6px">設定の画面と同じ</small></label><input type="range" id="eoVol" min="0.05" max="1" step="0.05" value="${S.settings.envVol}" style="width:100%;accent-color:var(--ink)">
   <h3 style="margin:16px 0 4px">眠る前に使うとき</h3>
@@ -2064,12 +2110,15 @@ function openEnvOnlySheet(){const c=eoCfg();
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="eoDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <p class="note">設定は覚えておきます。</p>`;
   const $=i=>document.getElementById(i);let free=!BO_MIN.includes(c.min);
-  const showChips=()=>{sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.classList.toggle('on',b.dataset.em==='free'?free:(!free&&Number(b.dataset.em)===c.min)));$('eoFree').style.display=free?'':'none';};
-  sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.onclick=()=>{if(b.dataset.em==='free'){free=true;$('eoMin').value=c.min;}else{free=false;c.min=Number(b.dataset.em);}showChips();});
+  const showChips=()=>{const my=isMy($('eoSel').value);if(!my&&c.song)c.song=0;
+    sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.classList.toggle('on',b.dataset.em==='song'?!!c.song:b.dataset.em==='free'?(!c.song&&free):(!c.song&&!free&&Number(b.dataset.em)===c.min)));
+    $('eoFree').style.display=(free&&!c.song)?'':'none';$('eoSong').style.display=my?'':'none';$('eoLoopRow').style.display=(my&&!c.song)?'':'none';};
+  sheetIn.querySelectorAll('#eoChips button').forEach(b=>b.onclick=()=>{if(b.dataset.em==='song'){c.song=1;}else if(b.dataset.em==='free'){c.song=0;free=true;$('eoMin').value=c.min;}else{c.song=0;free=false;c.min=Number(b.dataset.em);}showChips();});
+  $('eoSel').addEventListener('change',showChips);
   const envOff=bindEnvRow('eoSel');
   $('eoVol').oninput=()=>{S.settings.envVol=Number($('eoVol').value);ENV.level(null,0.3);};
   const read=()=>{if(free){let v=Math.round(Number($('eoMin').value)||c.min);c.min=Math.min(120,Math.max(1,v));}
-    c.id=$('eoSel').value;c.fade=Number($('eoFade').value);c.dark=$('eoDark').checked?1:0;S.settings.envVol=Number($('eoVol').value);return c;};
+    c.id=$('eoSel').value;c.loop=$('eoLoop').checked?1:0;c.fade=Number($('eoFade').value);c.dark=$('eoDark').checked?1:0;S.settings.envVol=Number($('eoVol').value);return c;};
   showChips();
   const done=()=>{envOff();read();save();renderBinOnly();closeSheet();};
   $('shClose').onclick=done;
@@ -2077,13 +2126,15 @@ function openEnvOnlySheet(){const c=eoCfg();
   sheet.hidden=false;sheetIn.scrollTop=0;
 }
 function startEnvOnly(cfg){
-  const T=cfg.min*60,dark=document.getElementById('darkCover');let lastS=-1,darkT=null;
-  const FL=cfg.fade===-1?T:Math.min(T,(cfg.fade||0)*60);
-  const r={env:cfg.id,silentStart:true,quietEnd:true,
+  const my=isMy(cfg.id),song=my&&cfg.song,once=my&&(song||!cfg.loop);
+  let T=song?7200:cfg.min*60;const dark=document.getElementById('darkCover');let lastS=-1,darkT=null;
+  let FL=cfg.fade===-1?T:Math.min(T,(cfg.fade||0)*60);
+  const r={env:cfg.id,envOnce:once,silentStart:true,quietEnd:true,
     onStart(){if(cfg.dark)darkT=clock.el()+3;},
     tap(){dark.hidden=!dark.hidden;darkT=null;},
     tick(el,W,H){
-      if(el>=T){r.end();return;}
+      if(song&&ENV.on&&ENV.cur&&isFinite(ENV.cur.el.duration)&&ENV.cur.el.duration>0&&T===7200){T=ENV.cur.el.duration;FL=cfg.fade===-1?T:Math.min(T,(cfg.fade||0)*60);} // 曲の長さがわかったら、そこまで
+      if(el>=T||(once&&el>2&&ENV.cur&&ENV.cur.el.ended)){r.end();return;}
       if(darkT!=null&&el>=darkT){dark.hidden=false;darkT=null;}
       const s=Math.floor(el);if(s!==lastS){lastS=s;if(FL&&el>=T-FL)ENV.level(Math.max(0,(T-el-1)/FL),1);}
       const tm=mmss(T-el);document.getElementById('darkTime').textContent=tm;
@@ -2429,6 +2480,7 @@ function initSettings(){
 if(S.tab==='geo'||S.tab==='aware'){S.workSeg=S.tab;S.tab='work';}
 renderList();renderMine();initSettings();
 showTab(['rec','list','medi','work','body','mine','set'].includes(S.tab)?S.tab:'rec');
+MYS.load().then(()=>{MYS.ready=true;renderBinOnly();}); // 自分の音を読みこむ(v114)
 /* ========== ウィジェットから練習を直接開く(アドレスの末尾 ?open=〇〇) v102 ==========
    例: ?open=p478(4-7-8呼吸) ?open=s2b(ボディスキャン眠る前用) ?open=timer(タイマー瞑想) ?open=medi(タブだけ) */
 (function(){
