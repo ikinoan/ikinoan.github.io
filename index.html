@@ -293,7 +293,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v114',APP_DATE='2026-12-16';
+const APP_VERSION='v115',APP_DATE='2026-12-24';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -359,10 +359,10 @@ const P={
     desc:'リズミカルな呼吸を30回 → 吐き切って止める → 会陰を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを1～2回ほどくり返します。全身に生命力・活力がみなぎります。<br>過呼吸を繰り返した後に息を吐き切って止め、低二酸化炭素・低酸素状態を意図的に作り出します。それによってミトコンドリアのATP産生能力を上げ、脳下垂体・松果体からのホルモン分泌を促すなどして、心と身体の健康を獲得する方法です。',
     how:['2.5秒かけて深く吸い、2.5秒かけて力を抜いて吐く。吐き切らなくてよいです。','30回のリズミカルな呼吸の後、大きく吐いて長く息を止めます。苦しくなったら画面の大きなボタンをタップします。','会陰を締めながら大きく吸いながら、気持ちの良い感覚を味わいます。','そのまましばらく息を止めて(7秒)吐き出します。','会陰(肛門と性器の間)を軽く締めるのは、ヨガでムーラ・バンダと呼ばれる技法です。生命エネルギー(プラーナ)が下へ漏れるのを防ぎ、背骨に沿って上へ引き上げることをめざします。','吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
   hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',more:'ハミングは呼吸を自然にゆっくり深くし、体を休息と回復の状態に切り替える副交感神経が働きやすくなることをめざします。',
-    def:{count:15,sens:15},
-    fields:[['count','それぞれの回数',3,30,1,'回'],['sens','声を聞き分ける強さ',6,30,1,'dB']],
+    def:{count:15,sens:15,guide:1,yoin:30},
+    fields:[['count','それぞれの回数',3,30,1,'回'],['guide','くわしい声の案内','bool'],['yoin','終わりの余韻',0,120,10,'秒'],['sens','声を聞き分ける強さ',6,30,1,'dB']],
     desc:'お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ15回、息を長く吐きながら声を響かせます。回数は、声を検出して自動で数えます。',
-    how:['始めると、マイク(スマホの集音)の使用許可を聞かれます。','最初の1.5秒は静かにしてください。周りの音の大きさを測ります。','声が切れると1回と数えます。数え漏れは画面の「+1」で直せます。','「声を聞き分ける強さ」の数字を大きくすると、周りの音を拾いにくくなります。']}
+    how:['始めると、マイク(スマホの集音)の使用許可を聞かれます。','声の案内のあと、2秒ほど静かにしてください。周りの音の大きさを測ります。案内の声が流れている間は数えません。','「くわしい声の案内」を外すと、始めと切り替えのときだけ「まずは「アー」」のような短い案内になります。終わりの余韻は、静かに響きを味わう時間です。','声が切れると1回と数えます。数え漏れは画面の「+1」で直せます。','「声を聞き分ける強さ」の数字を大きくすると、周りの音を拾いにくくなります。']}
 };
 Object.assign(P,{
   geoInf:{name:'∞(無限大)のワーク',group:'幾何学のワーク',tag:'頭の中の言葉を静める',type:'geo',when:'頭が忙しいとき、気持ちを立て直したいときに',more:'8の字が頭の真ん中を左右に横切ることで、左右の脳のやりとりを活発にすることをめざします。光をできるだけ正確に、意識の目と肉体の目で追います。',
@@ -421,7 +421,7 @@ function estSec(id){
   if(t==='pattern')return patternSec(p);
   if(t==='count')return p.minutes*60;
   if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+8.5+p.recover+p.natural+3);
-  if(t==='hum')return p.count*3*8+10;
+  if(t==='hum')return p.count*3*8+(p.guide!==0?70:20)+(p.yoin??30);
   if(t==='swai')return 16+(p.maeMin+p.kaitenMin+(p.kougoMin||0))*60+6+8;
   if(t==='agni')return 22+p.rounds*(3+3.5+1+p.pumpT+1.2+5)+(p.rounds-1)*p.rest+7;
   if(t==='hand')return 64+p.rounds*5*(p.inT+p.h1+p.outT)+(p.rounds-1)*6.5+6;
@@ -1545,13 +1545,33 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 
 /* ========== 4) ハミング瞑想(マイクで数える) ========== */
 const HUM=[{v:'アー',part:'お腹'},{v:'オー',part:'胸'},{v:'ンー',part:'頭の中心'}];
+/* 声の案内(v115)。声は Vids の Lora、1.0倍。ファイル名は文の sha1 の先頭10文字。hum-vids/ に置く。
+   声が流れている間と、流れ終わってから0.8秒は、マイクで数えない(案内の声を数えないため) */
+const HUM_V=[["それでは、背すじを楽にのばして座ります。肩の力を抜いて、口を軽く閉じます。鼻から深く吸って、吐く息に乗せて、声をできるだけ長く響かせます。声の大きさは、心地よい大きさで大丈夫です。","0e94a537d5"],
+ ["はじめに、周りの音を測ります。2秒ほど、静かにしていてください。","77fd3d2a70"],
+ ["まずは、お腹に意識を向けて、「アー」と響かせます。お腹の奥が、声で震えるのを感じましょう。","116a793c28"],
+ ["次は、胸に意識を向けて、「オー」。胸のまん中に、声が広がっていくのを感じます。","c0b6ac577d"],
+ ["最後は、口を閉じて、頭の中心に意識を向けて、「ンー」。頭の中が、やさしく震えるのを感じましょう。","ad644a976e"],
+ ["静かな呼吸に戻ります。体に残っている響きを、しばらく味わいましょう。","8520e18b54"],
+ ["まずは「アー」","eb9a5e22f7"],["次は「オー」","d9deb982fc"],["最後は「ンー」","bc3e20d5e5"]];
+function humUrl(i){return 'hum-vids/'+HUM_V[i][1]+'.mp3';}
 function startHum(name,cfg){
-  let stream=null,an=null,buf=null,mode='mic',stage=0,count=0,thr=-40,noise=[],calib=true,calibStart=0;
-  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0,smDb=-100,muteUntil=0;
-  const N=cfg.count;
+  let stream=null,an=null,buf=null,mode='mic',stage=0,count=0,thr=-40,noise=[],calibStart=0;
+  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,smDb=-100,muteUntil=0;
+  const N=cfg.count,LONG=cfg.guide!==0,YOIN=cfg.yoin??30;
+  /* st: intro(はじめの案内) → cin(測る前の案内) → calib(測る) → guide(声の前の案内) → hum(数える) → … → outro(終わりの案内) → yoin(余韻) */
+  let st=LONG?'intro':'calib',vi=-1,vDone=true,vT=0,vMax=0,vEl=null,waitT=0,yoinT=0;
+  function speak(i){vi=i;vDone=false;vT=clock.el();const est=HUM_V[i][0].length/5+1;
+    if(!S.settings.voice){vEl=null;vMax=est;return;}
+    try{vEl=VOX.play(humUrl(i),{onend:()=>{vDone=true;},onerr:()=>{vDone=true;}});
+      vMax=(isFinite(vEl.duration)&&vEl.duration>0?vEl.duration:est)+4;}catch(e){vEl=null;vMax=est;}}
+  function said(el){return vDone||el-vT>=vMax;}
+  function showLine(i,head){phaseEl.classList.toggle('long',!head);phaseEl.textContent=head||'';subEl.textContent=HUM_V[i][0];}
   const r={
     noPrep:true,silentStart:true,noVoice:true,
     async onStart(){
+      if(S.settings.voice)HUM_V.forEach((x,i)=>{if(LONG?i<6:i>=6)VOX.load(humUrl(i)).catch(()=>{});});
+      if(LONG)speak(0);
       try{
         stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
         const ac=audio();const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;
@@ -1559,29 +1579,45 @@ function startHum(name,cfg){
         const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;hp.Q.value=0.7;
         const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;lp.Q.value=0.7;
         src.connect(hp);hp.connect(lp);lp.connect(an);buf=new Float32Array(an.fftSize);
-      }catch(e){mode='tap';calib=false;}
-      calibStart=clock.el();
+      }catch(e){mode='tap';}
+      if(st==='calib'){if(mode==='tap')toGuide();else calibStart=clock.el();}
       drawExtra();
     },
+    onPause(){try{if(vEl&&!vDone)vEl.pause();}catch(e){}},
+    onResume(){try{if(vEl&&!vDone){const p=vEl.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}},
     tick(el,W,H){
       const dt=lastT?el-lastT:0;lastT=el;
       let db=-100;
       if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);}
-      if(calib&&mode==='mic'){
-        phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
+      if(st==='intro'){showLine(0,'');drawBody(W,H,-1,0,0);
+        if(said(el)){if(mode==='mic'){st='cin';speak(1);}else toGuide();}return;}
+      if(st==='cin'){showLine(1,'静かに');drawBody(W,H,-1,0,0);
+        if(said(el)){st='calib';calibStart=el;noise=[];}return;}
+      if(st==='calib'){
+        phaseEl.classList.remove('long');phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
         if(an)noise.push(db);
         drawBody(W,H,-1,0,0);
-        if(el-calibStart>=1.5&&noise.length){noise.sort((a,b)=>a-b);const med=noise[Math.floor(noise.length/2)];thr=Math.max(-70,Math.min(-15,med+cfg.sens));calib=false;playStartEnd();drawExtra();}
+        if(el-calibStart>=2&&noise.length){noise.sort((a,b)=>a-b);const med=noise[Math.floor(noise.length/2)];thr=Math.max(-70,Math.min(-15,med+cfg.sens));toGuide();drawExtra();}
         return;
       }
-      if(stage>=HUM.length){return;}
+      if(st==='outro'||st==='yoin'){
+        phaseEl.classList.remove('long');
+        if(st==='outro'){if(waitT&&el<waitT){phaseEl.textContent='';subEl.textContent='';}
+          else{if(waitT){waitT=0;speak(5);}phaseEl.textContent='';subEl.textContent=HUM_V[5][0];if(said(el)){st='yoin';yoinT=el;}}}
+        if(st==='yoin'){const left=Math.ceil(YOIN-(el-yoinT));phaseEl.textContent='余韻';subEl.textContent='響きを味わいます';infoEl.textContent=left>0?'あと '+left+' 秒':'';
+          if(el-yoinT>=YOIN){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}}
+        drawBody(W,H,-1,0,HUM.length);return;
+      }
+      if(stage>=HUM.length)return;
       const lv=Math.max(0,Math.min(1,(db-thr+12)/30));level+=(lv-level)*0.25;
-      if(rest){
-        phaseEl.textContent='次は'+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';
-        drawBody(W,H,stage,0.15,stage);
-        if(el-restT>=3){rest=false;}
-        return;
+      if(st==='guide'){
+        const gi=LONG?2+stage:6+stage;
+        if(waitT&&el<waitT){phaseEl.classList.remove('long');phaseEl.textContent=(stage?'次は':'まずは')+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';}
+        else{if(waitT){waitT=0;speak(gi);}showLine(gi,'「'+HUM[stage].v+'」');if(said(el)){st='hum';muteUntil=el+0.8;on=false;aboveT=0;belowT=0;}}
+        infoEl.textContent=`${HUM[stage].v} 0 / ${N}`;
+        drawBody(W,H,stage,0.15,stage);return;
       }
+      phaseEl.classList.remove('long');
       const muted=el<muteUntil;
       if(muted){db=Math.min(db,thr-6);}
       if(mode==='mic'&&!clock.paused){
@@ -1599,21 +1635,24 @@ function startHum(name,cfg){
       smDb+=(db-smDb)*(db>smDb?0.2:0.06);
       if(m){m.querySelector('i').style.width=(smDb<thr?0:Math.max(0,Math.min(100,(smDb+80)/70*100)))+'%';m.querySelector('em').style.left=Math.max(0,Math.min(100,(thr+80)/70*100))+'%';}
     },
-    tap(){if(mode==='tap'&&!rest&&!calib)add(1);},
-    cleanup(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
+    tap(){if(mode==='tap'&&st==='hum')add(1);},
+    cleanup(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{if(vEl)vEl.pause();}catch(e){}},
     summary(){return HUM.map((h,i)=>`${h.v} ${i<stage?N:i===stage?count:0}回`).join(' ・ ');}
   };
+  /* 声の前の案内へ。はじめは始まりの音のあと1秒、切り替えはりんの音のあと1.5秒おいてから声を出す */
+  function toGuide(first){st='guide';if(stage===0){playStartEnd();waitT=clock.el()+1;}else waitT=clock.el()+1.5;}
   function add(d){
-    if(stage>=HUM.length||calib)return;
+    if(st!=='hum'||stage>=HUM.length)return;
     count=Math.max(0,count+d);if(d>0){cue('tick');muteUntil=clock.el()+0.8;}
     if(count>=N){
       SOUNDS.rin.play();muteUntil=clock.el()+3;stage++;count=0;on=false;
-      if(stage>=HUM.length){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}
-      rest=true;restT=clock.el();
+      if(stage>=HUM.length){st='outro';infoEl.textContent='';if(LONG)waitT=clock.el()+2;else{st='yoin';yoinT=clock.el()+2;}
+        if(YOIN<=0&&!LONG){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));}drawExtra();return;}
+      toGuide();
     }
   }
   function drawExtra(){
-    if(calib&&mode==='mic'){extraEl.innerHTML='';return;}
+    if(mode==='mic'&&st!=='hum'&&st!=='guide'){extraEl.innerHTML='';return;}
     extraEl.innerHTML=(mode==='mic'
       ?'<div class="meter" id="humMeter"><i></i><em></em></div><p class="note" style="text-align:center;margin:2px">声が赤い線を越えたときだけ、棒が伸びます</p>'
       :'<p class="note" style="text-align:center">マイクが使えないため、1回ごとに画面をタップして数えます</p>')
