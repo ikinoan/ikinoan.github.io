@@ -294,7 +294,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v116',APP_DATE='2026-12-24';
+const APP_VERSION='v117',APP_DATE='2026-12-24';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -1585,10 +1585,10 @@ function startHum(name,cfg){
       vMax=(isFinite(vEl.duration)&&vEl.duration>0?vEl.duration:est)+4;}catch(e){vEl=null;vMax=est;}}
   function said(el){return vDone||el-vT>=vMax;}
   /* 案内の文は、文字の場所を広げて全文を出す(v116。前は1行分しか見えなかった) */
-  function showLine(i,head){phaseEl.classList.remove('long');phaseEl.classList.add('gtext');phaseEl.style.height='196px';phaseEl.textContent=HUM_V[i][0];subEl.textContent=head||'';}
-  function plain(){if(phaseEl.classList.contains('gtext')){phaseEl.classList.remove('gtext');phaseEl.style.height='108px';}phaseEl.classList.remove('long');}
+  function showLine(i,head){phaseEl.classList.remove('long');phaseEl.classList.add('gtext');phaseEl.textContent=HUM_V[i][0];subEl.textContent=head||'';}
+  function plain(){phaseEl.classList.remove('gtext');phaseEl.classList.remove('long');}
   const r={
-    noPrep:true,silentStart:true,noVoice:true,
+    noPrep:true,silentStart:true,noVoice:true,phaseH:196,
     async onStart(){
       if(S.settings.voice)HUM_V.forEach((x,i)=>{if(LONG?i<6:i>=6)VOX.load(humUrl(i)).catch(()=>{});});
       if(LONG)speak(0);
@@ -1607,16 +1607,18 @@ function startHum(name,cfg){
     onResume(){try{if(vEl&&!vDone){const p=vEl.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}},
     tick(el,W,H){
       const dt=lastT?el-lastT:0;lastT=el;
+      /* 絵の大きさをいつも同じにする(v117)。回数の場所はいつも空けておき、文字の場所の高さも変えない */
+      const cntH=Math.min(110,H*0.26),BH=H-cntH;
       let db=-100;
       if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);}
-      if(st==='intro'){showLine(0,'');drawBody(W,H,-1,0,0);
+      if(st==='intro'){showLine(0,'');drawBody(W,BH,-1,0,0);
         if(said(el)){if(mode==='mic'){st='cin';speak(1);}else toGuide();}return;}
-      if(st==='cin'){showLine(1,'静かに');drawBody(W,H,-1,0,0);
+      if(st==='cin'){showLine(1,'静かに');drawBody(W,BH,-1,0,0);
         if(said(el)){st='calib';calibStart=el;noise=[];}return;}
       if(st==='calib'){
         plain();phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
         if(an)noise.push(db);
-        drawBody(W,H,-1,0,0);
+        drawBody(W,BH,-1,0,0);
         if(el-calibStart>=2&&noise.length){noise.sort((a,b)=>a-b);const med=noise[Math.floor(noise.length/2)];thr=Math.max(-70,Math.min(-15,med+cfg.sens));toGuide();drawExtra();}
         return;
       }
@@ -1625,7 +1627,7 @@ function startHum(name,cfg){
           else{if(waitT){waitT=0;speak(5);}showLine(5,'');if(said(el)){st='yoin';yoinT=el;}}}
         if(st==='yoin'){plain();const left=Math.ceil(YOIN-(el-yoinT));phaseEl.textContent='余韻';subEl.textContent='響きを味わいます';infoEl.textContent=left>0?'あと '+left+' 秒':'';
           if(el-yoinT>=YOIN){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}}
-        drawBody(W,H,-1,0,HUM.length);return;
+        drawBody(W,BH,-1,0,HUM.length);return;
       }
       if(stage>=HUM.length)return;
       const lv=Math.max(0,Math.min(1,(db-thr+12)/30));level+=(lv-level)*0.25;
@@ -1634,7 +1636,7 @@ function startHum(name,cfg){
         if(waitT&&el<waitT){plain();phaseEl.textContent=(stage?'次は':'まずは')+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';}
         else{if(waitT){waitT=0;speak(gi);}showLine(gi,'「'+HUM[stage].v+'」');if(said(el)){st='hum';muteUntil=el+0.8;on=false;aboveT=0;belowT=0;}}
         infoEl.textContent=`${HUM[stage].v} 0 / ${N}`;
-        drawBody(W,H,stage,0.15,stage);return;
+        drawBody(W,BH,stage,0.15,stage);return;
       }
       plain();
       const muted=el<muteUntil;
@@ -1646,8 +1648,7 @@ function startHum(name,cfg){
       phaseEl.textContent='「'+HUM[stage].v+'」';
       subEl.textContent=HUM[stage].part+'に意識を向けて';
       infoEl.textContent=`${HUM[stage].v} ${count} / ${N}`;
-      const cntH=Math.min(110,H*0.26);
-      drawBody(W,H-cntH,stage,mode==='mic'?(on?0.4+level*0.6:level*0.3):0.5,stage);
+      drawBody(W,BH,stage,mode==='mic'?(on?0.4+level*0.6:level*0.3):0.5,stage);
       drawCount(W,H,cntH,count,N);
       const m=document.getElementById('humMeter');
       /* 表示用は平均化(上がるときは速め、下がるときはゆっくり)。赤い線より下は表示しない */
