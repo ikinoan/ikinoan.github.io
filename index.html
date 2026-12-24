@@ -116,6 +116,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 /* 練習中は、文字の長さが変わっても絵(円や手)の位置が動かないように、文字の場所の高さを決めておく(終わったあとは自由) */
 #run:not(.fin) .phase{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #run:not(.fin) .sub{height:28px;min-height:0;overflow:hidden}
+#run:not(.fin) .phase.gtext{font-size:18px;line-height:1.7;letter-spacing:.04em;text-align:center;padding:0 6px}
 #run:not(.fin) #extra{min-height:0;overflow:hidden}
 #run.sos:not(.fin) .phase.long{font-size:21px;line-height:1.45}
 /* 残り時間の横長のバー(左端に向かって縮む) */
@@ -293,7 +294,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v115',APP_DATE='2026-12-24';
+const APP_VERSION='v116',APP_DATE='2026-12-24';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35,envVol:0.6,noPanic:false};
@@ -978,8 +979,25 @@ function drawEnso(W,H,prog,alpha,label){
   }
   if(label){ctx.fillStyle=`rgba(${INK},0.9)`;ctx.font=`700 ${Math.round(R0*0.55)}px "Shippori Mincho",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,cx,cy+4);}
 }
+/* ハミング瞑想の人の絵(v116。Gemini の絵、椅子に座った人。背景は透明。344x890)。
+   光る点の位置は絵の中の画素で、腹・胸・頭の中心 */
+const HUM_IMG=new Image();HUM_IMG.src='hum-chair.webp';
+const HUM_PTS=[[172,430],[172,285],[172,75]];
 function drawBody(W,H,active,level,doneCount){
-  // 座った人の輪郭と、腹・胸・頭の3点
+  if(HUM_IMG.complete&&HUM_IMG.naturalWidth){
+    const k=Math.min(W/344,H/890)*0.96,w=344*k,h=890*k,x0=(W-w)/2,y0=(H-h)/2,t=performance.now()/1000;
+    ctx.drawImage(HUM_IMG,x0,y0,w,h);
+    HUM_PTS.forEach(([px,py],i)=>{const x=x0+px*k,y=y0+py*k;
+      if(i===active){
+        for(let j=0;j<3;j++){const ph=(t*0.6+j/3)%1,r=k*(18+ph*90);ctx.strokeStyle=`rgba(${SHU},${(1-ph)*(0.12+0.5*level)})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}
+        const r=k*(20+34*level),g=ctx.createRadialGradient(x,y,0,x,y,r*1.6);
+        g.addColorStop(0,`rgba(${SHU},0.9)`);g.addColorStop(0.45,`rgba(${SHU},0.32)`);g.addColorStop(1,`rgba(${SHU},0)`);
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.6,0,Math.PI*2);ctx.fill();
+      }else{ctx.fillStyle=i<doneCount?`rgba(${SHU},0.7)`:`rgba(${INK},0.16)`;ctx.beginPath();ctx.arc(x,y,Math.max(4,k*9),0,Math.PI*2);ctx.fill();}
+    });
+    return;
+  }
+  // 絵が読み込めないときは、座った人の輪郭と、腹・胸・頭の3点
   const u=Math.min(W/1.1,H)/10,cx=W/2,top=H/2-u*4.6;
   ctx.strokeStyle=`rgba(${INK},0.6)`;ctx.lineWidth=2.5;ctx.lineJoin='round';
   ctx.beginPath();ctx.arc(cx,top+u*1.1,u*1.05,0,Math.PI*2);ctx.stroke(); // 頭
@@ -1566,7 +1584,9 @@ function startHum(name,cfg){
     try{vEl=VOX.play(humUrl(i),{onend:()=>{vDone=true;},onerr:()=>{vDone=true;}});
       vMax=(isFinite(vEl.duration)&&vEl.duration>0?vEl.duration:est)+4;}catch(e){vEl=null;vMax=est;}}
   function said(el){return vDone||el-vT>=vMax;}
-  function showLine(i,head){phaseEl.classList.toggle('long',!head);phaseEl.textContent=head||'';subEl.textContent=HUM_V[i][0];}
+  /* 案内の文は、文字の場所を広げて全文を出す(v116。前は1行分しか見えなかった) */
+  function showLine(i,head){phaseEl.classList.remove('long');phaseEl.classList.add('gtext');phaseEl.style.height='196px';phaseEl.textContent=HUM_V[i][0];subEl.textContent=head||'';}
+  function plain(){if(phaseEl.classList.contains('gtext')){phaseEl.classList.remove('gtext');phaseEl.style.height='108px';}phaseEl.classList.remove('long');}
   const r={
     noPrep:true,silentStart:true,noVoice:true,
     async onStart(){
@@ -1594,17 +1614,16 @@ function startHum(name,cfg){
       if(st==='cin'){showLine(1,'静かに');drawBody(W,H,-1,0,0);
         if(said(el)){st='calib';calibStart=el;noise=[];}return;}
       if(st==='calib'){
-        phaseEl.classList.remove('long');phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
+        plain();phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
         if(an)noise.push(db);
         drawBody(W,H,-1,0,0);
         if(el-calibStart>=2&&noise.length){noise.sort((a,b)=>a-b);const med=noise[Math.floor(noise.length/2)];thr=Math.max(-70,Math.min(-15,med+cfg.sens));toGuide();drawExtra();}
         return;
       }
       if(st==='outro'||st==='yoin'){
-        phaseEl.classList.remove('long');
-        if(st==='outro'){if(waitT&&el<waitT){phaseEl.textContent='';subEl.textContent='';}
-          else{if(waitT){waitT=0;speak(5);}phaseEl.textContent='';subEl.textContent=HUM_V[5][0];if(said(el)){st='yoin';yoinT=el;}}}
-        if(st==='yoin'){const left=Math.ceil(YOIN-(el-yoinT));phaseEl.textContent='余韻';subEl.textContent='響きを味わいます';infoEl.textContent=left>0?'あと '+left+' 秒':'';
+        if(st==='outro'){if(waitT&&el<waitT){plain();phaseEl.textContent='';subEl.textContent='';}
+          else{if(waitT){waitT=0;speak(5);}showLine(5,'');if(said(el)){st='yoin';yoinT=el;}}}
+        if(st==='yoin'){plain();const left=Math.ceil(YOIN-(el-yoinT));phaseEl.textContent='余韻';subEl.textContent='響きを味わいます';infoEl.textContent=left>0?'あと '+left+' 秒':'';
           if(el-yoinT>=YOIN){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}}
         drawBody(W,H,-1,0,HUM.length);return;
       }
@@ -1612,12 +1631,12 @@ function startHum(name,cfg){
       const lv=Math.max(0,Math.min(1,(db-thr+12)/30));level+=(lv-level)*0.25;
       if(st==='guide'){
         const gi=LONG?2+stage:6+stage;
-        if(waitT&&el<waitT){phaseEl.classList.remove('long');phaseEl.textContent=(stage?'次は':'まずは')+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';}
+        if(waitT&&el<waitT){plain();phaseEl.textContent=(stage?'次は':'まずは')+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';}
         else{if(waitT){waitT=0;speak(gi);}showLine(gi,'「'+HUM[stage].v+'」');if(said(el)){st='hum';muteUntil=el+0.8;on=false;aboveT=0;belowT=0;}}
         infoEl.textContent=`${HUM[stage].v} 0 / ${N}`;
         drawBody(W,H,stage,0.15,stage);return;
       }
-      phaseEl.classList.remove('long');
+      plain();
       const muted=el<muteUntil;
       if(muted){db=Math.min(db,thr-6);}
       if(mode==='mic'&&!clock.paused){
@@ -1640,7 +1659,7 @@ function startHum(name,cfg){
     summary(){return HUM.map((h,i)=>`${h.v} ${i<stage?N:i===stage?count:0}回`).join(' ・ ');}
   };
   /* 声の前の案内へ。はじめは始まりの音のあと1秒、切り替えはりんの音のあと1.5秒おいてから声を出す */
-  function toGuide(first){st='guide';if(stage===0){playStartEnd();waitT=clock.el()+1;}else waitT=clock.el()+1.5;}
+  function toGuide(){st='guide';if(stage===0){playStartEnd();waitT=clock.el()+1;}else waitT=clock.el()+1.5;drawExtra();}
   function add(d){
     if(st!=='hum'||stage>=HUM.length)return;
     count=Math.max(0,count+d);if(d>0){cue('tick');muteUntil=clock.el()+0.8;}
@@ -1652,7 +1671,7 @@ function startHum(name,cfg){
     }
   }
   function drawExtra(){
-    if(mode==='mic'&&st!=='hum'&&st!=='guide'){extraEl.innerHTML='';return;}
+    if(st!=='hum'&&st!=='guide'){extraEl.innerHTML='';return;}
     extraEl.innerHTML=(mode==='mic'
       ?'<div class="meter" id="humMeter"><i></i><em></em></div><p class="note" style="text-align:center;margin:2px">声が赤い線を越えたときだけ、棒が伸びます</p>'
       :'<p class="note" style="text-align:center">マイクが使えないため、1回ごとに画面をタップして数えます</p>')
